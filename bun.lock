@@ -264,7 +264,7 @@
     },
     "webauthn": {
       "name": "@absolutejs/agent-exchange-webauthn",
-      "version": "0.5.0",
+      "version": "0.6.0",
       "dependencies": {
         "@simplewebauthn/browser": "13.3.0",
       },

@@ -74,16 +74,46 @@ jobs:
           : > "$RUNNER_TEMP/out/plan.tsv"
           # A planned package may import a workspace sibling that is already on
           # npm and so is not in the plan; build every workspace package first so
-          # those siblings resolve to built output.
-          for manifest in */package.json packages/*/package.json; do
-            [ -f "$manifest" ] || continue
-            dir=$(dirname "$manifest")
-            if jq -e '.scripts.build // empty' "$manifest" >/dev/null; then
-              echo "::group::prebuild $dir"
-              (cd "$dir" && bun run build)
-              echo "::endgroup::"
-            fi
-          done
+          # those siblings resolve to built output. Siblings typecheck against
+          # each other's dist, so build in dependency order (a package after
+          # every workspace package it depends on), not alphabetically.
+          bun --eval '
+            const { existsSync, readdirSync, readFileSync } = require("node:fs");
+            const dirs = [".", "packages"].flatMap((base) =>
+              existsSync(base)
+                ? readdirSync(base, { withFileTypes: true })
+                    .filter((entry) => entry.isDirectory() && entry.name !== "node_modules")
+                    .map((entry) => (base === "." ? entry.name : `${base}/${entry.name}`))
+                : [],
+            );
+            const manifests = new Map();
+            for (const dir of dirs) {
+              if (!existsSync(`${dir}/package.json`)) continue;
+              const manifest = JSON.parse(readFileSync(`${dir}/package.json`, "utf8"));
+              if (typeof manifest.name === "string") manifests.set(manifest.name, { dir, manifest });
+            }
+            const fields = ["dependencies", "devDependencies", "peerDependencies", "optionalDependencies"];
+            const order = [];
+            const state = new Map();
+            const visit = (name, path) => {
+              if (state.get(name) === "done") return;
+              if (state.get(name) === "visiting") throw new Error(`workspace dependency cycle: ${[...path, name].join(" -> ")}`);
+              state.set(name, "visiting");
+              const { dir, manifest } = manifests.get(name);
+              for (const field of fields)
+                for (const dependency of Object.keys(manifest[field] ?? {}))
+                  if (dependency !== name && manifests.has(dependency)) visit(dependency, [...path, name]);
+              state.set(name, "done");
+              if (typeof manifest.scripts?.build === "string") order.push(dir);
+            };
+            for (const name of [...manifests.keys()].sort()) visit(name, []);
+            console.log(order.join("\n"));
+          ' > "$RUNNER_TEMP/build-order.txt"
+          while IFS= read -r dir; do
+            echo "::group::prebuild $dir"
+            (cd "$dir" && bun run build)
+            echo "::endgroup::"
+          done < "$RUNNER_TEMP/build-order.txt"
           while IFS="$(printf '\t')" read -r dir name version tag; do
             echo "::group::$name@$version"
             file="$(printf '%s' "$name" | tr -d @ | tr / -)-$version.tgz"
