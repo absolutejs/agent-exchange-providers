@@ -1,6 +1,6 @@
 {
   "name": "@absolutejs/agent-exchange-a2a",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Negotiated, authenticated A2A client and server adapters for model-blind AbsoluteJS Agent Exchange.",
   "type": "module",
   "license": "Apache-2.0",
@@ -24,28 +24,32 @@
     }
   },
   "files": [
-    "dist",
+    "CHANGELOG.md",
     "LICENSE",
     "README.md",
-    "SECURITY.md"
+    "SECURITY.md",
+    "changelog.json",
+    "dist"
   ],
   "publishConfig": {
     "access": "public"
   },
   "scripts": {
     "build": "rm -rf dist && bun build src/index.ts --outdir dist --target=node --external @absolutejs/a2a --external @absolutejs/agent-exchange && tsc --project tsconfig.build.json",
-    "check:package": "bun run format:check && bun run typecheck && bun run test && bun run build",
+    "check:package": "bun run format:check && bun run typecheck && bun run test && bun run build && absolute-changelog check",
     "format:check": "prettier --check \"./**/*.{ts,json,md}\"",
     "release": "bun run check:package && npm publish --access public",
     "test": "bun test tests/",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "prepublishOnly": "bun run check:package"
   },
   "peerDependencies": {
-    "@absolutejs/a2a": ">=0.3.6 <0.4",
-    "@absolutejs/agent-exchange": ">=0.5.0 <0.6"
+    "@absolutejs/a2a": ">=0.3.6 <0.5",
+    "@absolutejs/agent-exchange": ">=0.5.0 <0.7"
   },
   "devDependencies": {
-    "@absolutejs/a2a": "0.3.6",
-    "@absolutejs/agent-exchange": "0.5.0"
+    "@absolutejs/a2a": "0.4.0",
+    "@absolutejs/agent-exchange": "0.6.0",
+    "@absolutejs/changelog": "^0.10.0"
   }
 }

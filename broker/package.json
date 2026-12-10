@@ -1,6 +1,6 @@
 {
   "name": "@absolutejs/agent-exchange-broker",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Tenant-fenced, one-time token-confined broker contracts for AbsoluteJS Agent Exchange.",
   "type": "module",
   "license": "Apache-2.0",
@@ -20,10 +20,12 @@
     }
   },
   "files": [
-    "dist",
+    "CHANGELOG.md",
     "LICENSE",
     "README.md",
-    "SECURITY.md"
+    "SECURITY.md",
+    "changelog.json",
+    "dist"
   ],
   "publishConfig": {
     "access": "public"
@@ -32,12 +34,15 @@
     "build": "rm -rf dist && bun build src/index.ts --outdir dist --target=node --external @absolutejs/agent-exchange && tsc --project tsconfig.build.json",
     "format:check": "prettier --check \"./**/*.{ts,json,md}\"",
     "test": "bun test tests/",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "check:package": "bun run format:check && bun run typecheck && bun run test && bun run build && absolute-changelog check",
+    "prepublishOnly": "bun run check:package"
   },
   "peerDependencies": {
-    "@absolutejs/agent-exchange": ">=0.5.0 <0.6"
+    "@absolutejs/agent-exchange": ">=0.5.0 <0.7"
   },
   "devDependencies": {
-    "@absolutejs/agent-exchange": "0.5.0"
+    "@absolutejs/agent-exchange": "0.6.0",
+    "@absolutejs/changelog": "^0.10.0"
   }
 }

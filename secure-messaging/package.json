@@ -1,6 +1,6 @@
 {
   "name": "@absolutejs/agent-exchange-secure-messaging",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Strict-E2EE request and receipt transport for model-blind AbsoluteJS Agent Exchange.",
   "type": "module",
   "license": "Apache-2.0",
@@ -24,28 +24,32 @@
     }
   },
   "files": [
-    "dist",
+    "CHANGELOG.md",
     "LICENSE",
     "README.md",
-    "SECURITY.md"
+    "SECURITY.md",
+    "changelog.json",
+    "dist"
   ],
   "publishConfig": {
     "access": "public"
   },
   "scripts": {
     "build": "rm -rf dist && bun build src/index.ts --outdir dist --target=node --external @absolutejs/agent-exchange --external @absolutejs/secure-messaging && tsc --project tsconfig.build.json",
-    "check:package": "bun run format:check && bun run typecheck && bun run test && bun run build",
+    "check:package": "bun run format:check && bun run typecheck && bun run test && bun run build && absolute-changelog check",
     "format:check": "prettier --check \"./**/*.{ts,json,md}\"",
     "release": "bun run check:package && npm publish --access public",
     "test": "bun test tests/",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "prepublishOnly": "bun run check:package"
   },
   "peerDependencies": {
-    "@absolutejs/agent-exchange": ">=0.5.0 <0.6",
-    "@absolutejs/secure-messaging": ">=0.5.1 <0.6"
+    "@absolutejs/agent-exchange": ">=0.5.0 <0.7",
+    "@absolutejs/secure-messaging": ">=0.5.1 <0.7"
   },
   "devDependencies": {
-    "@absolutejs/agent-exchange": "0.5.0",
-    "@absolutejs/secure-messaging": "0.5.1"
+    "@absolutejs/agent-exchange": "0.6.0",
+    "@absolutejs/changelog": "^0.10.0",
+    "@absolutejs/secure-messaging": "0.6.2"
   }
 }

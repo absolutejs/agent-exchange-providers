@@ -1,0 +1,16 @@
+{
+	"contract": 1,
+	"name": "@absolutejs/agent-exchange-postgres",
+	"releases": [
+		{
+			"changes": [
+				{
+					"kind": "fixed",
+					"summary": "Peer range on @absolutejs/agent-exchange widened to >=0.5.0 <0.7, so an app on agent-exchange 0.6.0 installs one copy of it instead of a nested older one"
+				}
+			],
+			"date": "2026-12-10",
+			"version": "0.1.1"
+		}
+	]
+}

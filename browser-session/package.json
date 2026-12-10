@@ -1,6 +1,6 @@
 {
   "name": "@absolutejs/browser-session",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "type": "module",
   "description": "Owner-bound expiring browser sessions for human handoff and protected agent destinations.",
   "license": "Apache-2.0",
@@ -22,9 +22,11 @@
     }
   },
   "files": [
-    "dist",
+    "CHANGELOG.md",
+    "LICENSE",
     "README.md",
-    "LICENSE"
+    "changelog.json",
+    "dist"
   ],
   "publishConfig": {
     "access": "public"
@@ -33,15 +35,16 @@
     "typecheck": "tsc --noEmit",
     "test": "bun test tests/",
     "build": "bun build src/index.ts --outdir dist --target=browser && bun build src/playwright.ts --outdir dist --target=bun --external playwright-core --external @absolutejs/egress/transport && tsc -p tsconfig.build.json",
-    "check:package": "bun run typecheck && bun run test && bun run build",
+    "check:package": "bun run typecheck && bun run test && bun run build && absolute-changelog check",
     "prepublishOnly": "bun run check:package"
   },
   "devDependencies": {
+    "@absolutejs/changelog": "^0.10.0",
     "@types/bun": "^1.3.14",
     "typescript": "^5.9.0"
   },
   "dependencies": {
-    "@absolutejs/egress": "0.3.1",
+    "@absolutejs/egress": "0.3.5",
     "playwright-core": "1.63.0"
   }
 }

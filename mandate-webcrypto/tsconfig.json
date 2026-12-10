@@ -12,5 +12,5 @@
     "target": "ES2023",
     "types": ["bun"]
   },
-  "include": ["src", "tests"]
+  "include": ["changelog/**/*", "src", "tests"]
 }

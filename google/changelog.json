@@ -1,0 +1,16 @@
+{
+	"contract": 1,
+	"name": "@absolutejs/agent-exchange-google",
+	"releases": [
+		{
+			"changes": [
+				{
+					"kind": "fixed",
+					"summary": "Depends on @absolutejs/agent-exchange-provider-conformance 0.3.2, so an app installs one copy of it instead of a nested older one"
+				}
+			],
+			"date": "2026-12-10",
+			"version": "0.2.1"
+		}
+	]
+}

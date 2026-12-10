@@ -1,6 +1,6 @@
 {
   "name": "@absolutejs/agent-exchange-secure-messaging-stores",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "description": "Tenant-scoped atomic memory, Redis, and PostgreSQL receipt stores for Agent Exchange secure messaging.",
   "type": "module",
   "license": "Apache-2.0",
@@ -25,30 +25,34 @@
     "./migrations/postgres.sql": "./migrations/001_receipts.sql"
   },
   "files": [
-    "dist",
-    "migrations",
+    "CHANGELOG.md",
     "LICENSE",
     "README.md",
-    "SECURITY.md"
+    "SECURITY.md",
+    "changelog.json",
+    "dist",
+    "migrations"
   ],
   "publishConfig": {
     "access": "public"
   },
   "scripts": {
     "build": "rm -rf dist && bun build src/index.ts --outdir dist --root src --sourcemap --target=browser --external @absolutejs/agent-exchange --external @absolutejs/agent-exchange-secure-messaging && tsc --project tsconfig.build.json",
-    "check:package": "bun run format:check && bun run typecheck && bun run test && bun run build",
+    "check:package": "bun run format:check && bun run typecheck && bun run test && bun run build && absolute-changelog check",
     "format": "prettier --write \"./**/*.{ts,json,md}\"",
     "format:check": "prettier --check \"./**/*.{ts,json,md}\"",
     "release": "bun run check:package && npm publish --access public",
     "test": "bun test tests/",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "prepublishOnly": "bun run check:package"
   },
   "peerDependencies": {
-    "@absolutejs/agent-exchange": ">=0.5.0 <0.6",
+    "@absolutejs/agent-exchange": ">=0.5.0 <0.7",
     "@absolutejs/agent-exchange-secure-messaging": ">=0.1.0 <0.2"
   },
   "devDependencies": {
-    "@absolutejs/agent-exchange": "0.5.0",
-    "@absolutejs/agent-exchange-secure-messaging": "0.1.0"
+    "@absolutejs/agent-exchange": "0.6.0",
+    "@absolutejs/agent-exchange-secure-messaging": "0.1.1",
+    "@absolutejs/changelog": "^0.10.0"
   }
 }

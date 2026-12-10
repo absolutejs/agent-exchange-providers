@@ -1,0 +1,16 @@
+{
+	"contract": 1,
+	"name": "@absolutejs/agent-exchange-discovery",
+	"releases": [
+		{
+			"changes": [
+				{
+					"kind": "fixed",
+					"summary": "Depends on @absolutejs/email 0.12.2, so an app on the current email release installs one copy of it instead of a nested 0.6.0"
+				}
+			],
+			"date": "2026-12-10",
+			"version": "0.1.2"
+		}
+	]
+}
