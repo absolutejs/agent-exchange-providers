@@ -1,6 +1,6 @@
 {
   "name": "@absolutejs/agent-exchange-webauthn",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "Request-bound, user-verified WebAuthn approvals for @absolutejs/agent-exchange.",
   "type": "module",
   "license": "Apache-2.0",
@@ -29,17 +29,19 @@
     }
   },
   "files": [
-    "dist",
+    "CHANGELOG.md",
     "LICENSE",
     "README.md",
-    "SECURITY.md"
+    "SECURITY.md",
+    "changelog.json",
+    "dist"
   ],
   "publishConfig": {
     "access": "public"
   },
   "scripts": {
     "build": "rm -rf dist && bun build src/index.ts src/client.ts --outdir dist --root src --sourcemap --target=browser --external @absolutejs/agent-exchange --external @absolutejs/auth --external @simplewebauthn/browser && tsc --project tsconfig.build.json",
-    "check:package": "bun run format:check && bun run typecheck && bun run test && bun run build",
+    "check:package": "bun run format:check && bun run typecheck && bun run test && bun run build && absolute-changelog check",
     "format": "prettier --write \"./**/*.{ts,json,md}\"",
     "format:check": "prettier --check \"./**/*.{ts,json,md}\"",
     "release": "bun run check:package && npm publish --access public",
@@ -49,13 +51,14 @@
   },
   "devDependencies": {
     "@absolutejs/agent-exchange": "0.5.0",
-    "@absolutejs/auth": "0.89.0",
+    "@absolutejs/auth": "0.111.0",
+    "@absolutejs/changelog": "^0.10.0",
     "@types/bun": "^1.3.14",
     "typescript": "^5.9.0"
   },
   "peerDependencies": {
     "@absolutejs/agent-exchange": ">=0.5.0 <0.6",
-    "@absolutejs/auth": ">=0.89.0 <0.90"
+    "@absolutejs/auth": ">=0.111.0 <0.112"
   },
   "dependencies": {
     "@simplewebauthn/browser": "13.3.0"
