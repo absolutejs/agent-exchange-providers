@@ -288,14 +288,14 @@
       },
       "devDependencies": {
         "@absolutejs/agent-exchange": "0.6.0",
-        "@absolutejs/auth": "0.111.0",
+        "@absolutejs/auth": "0.112.0",
         "@absolutejs/changelog": "^0.10.0",
         "@types/bun": "^1.3.14",
         "typescript": "^5.9.0",
       },
       "peerDependencies": {
         "@absolutejs/agent-exchange": ">=0.5.0 <0.7",
-        "@absolutejs/auth": ">=0.111.0 <0.112",
+        "@absolutejs/auth": ">=0.111.0 <0.113",
       },
     },
   },
@@ -346,7 +346,7 @@
 
     "@absolutejs/agent-exchange-webauthn": ["@absolutejs/agent-exchange-webauthn@workspace:webauthn"],
 
-    "@absolutejs/auth": ["@absolutejs/auth@0.111.0", "", { "dependencies": { "@absolutejs/linked-providers": ">=0.0.6 <0.1.0", "@absolutejs/manifest": "^0.10.0", "@neondatabase/serverless": ">=1.0.0 <2.0.0", "@opentelemetry/api": ">=1.9.1 <2.0.0", "@simplewebauthn/browser": ">=13.3.0 <14.0.0", "citra": ">=0.31.0 <0.32.0", "typebox": "^1.3.16" }, "peerDependencies": { "@node-saml/node-saml": ">=5.1.0 <6", "@simplewebauthn/server": ">=13.3.2 <14", "drizzle-orm": ">=1.0.0-rc.6 <2", "elysia": "^2.0.0-rc.0", "react": ">=18 <20", "solid-js": ">=1.9.14 <2", "svelte": ">=5.56.7 <6", "vue": ">=3.5.40 <4" }, "optionalPeers": ["@node-saml/node-saml", "@simplewebauthn/server", "react", "solid-js", "svelte", "vue"], "bin": { "absolute-auth": "dist/cli/migrate.js" } }, "sha512-CKFEZNVN2GNhJ1dpYTQIqbd3oGFimWhLJyxYyvCt2KPxCBwFT06qMnYfQQjZPkSfsuy8hoUvEvXCl3uKO1xyjg=="],
+    "@absolutejs/auth": ["@absolutejs/auth@0.112.0", "", { "dependencies": { "@absolutejs/linked-providers": ">=0.0.6 <0.1.0", "@absolutejs/manifest": "^0.10.0", "@neondatabase/serverless": ">=1.0.0 <2.0.0", "@opentelemetry/api": ">=1.9.1 <2.0.0", "@simplewebauthn/browser": ">=13.3.0 <14.0.0", "citra": ">=0.31.0 <0.32.0", "typebox": "^1.3.16" }, "peerDependencies": { "@node-saml/node-saml": ">=5.1.0 <6", "@simplewebauthn/server": ">=13.3.2 <14", "drizzle-orm": ">=1.0.0-rc.6 <2", "elysia": "^2.0.0-rc.0", "react": ">=18 <20", "solid-js": ">=1.9.14 <2", "svelte": ">=5.56.7 <6", "vue": ">=3.5.40 <4" }, "optionalPeers": ["@node-saml/node-saml", "@simplewebauthn/server", "react", "solid-js", "svelte", "vue"], "bin": { "absolute-auth": "dist/cli/migrate.js" } }, "sha512-VgKME5L8PuzK+vzVukXKvQIiryQUxXNfJRsX5ditQTxG6bhiH+uguEv7ZMGnbYT+lEbMmYc42vP+F/Ebs1UV4w=="],
 
     "@absolutejs/browser-session": ["@absolutejs/browser-session@workspace:browser-session"],
 
@@ -475,8 +475,6 @@
     "undici-types": ["undici-types@8.3.0", "", {}, "sha512-j375ScV60dom+YkPFIfTLcOiPxkN/buHz5GobjLhixFuANaNs3C9l4GmrWqejgXWJ7BbJcFYpTEUkS1Ge8bpZQ=="],
 
     "xtend": ["xtend@4.0.2", "", {}, "sha512-LKYU1iAXJXUgAXn9URjiu+MWhyUXHsvfp7mcuYm9dSUKK0/CjtrUwFAxD82/mCWbtLsGjFIad0wIsod4zrTAEQ=="],
-
-    "@absolutejs/auth/typebox": ["typebox@1.3.19", "", {}, "sha512-OGhGi3JkTMol9QW8Bc6tgSD4ghV8v5WubAi1XeYnlxdocHvgS7TQJ8FcFZrQhVhigQU0z7bRFAEsZ+wpkRdCfg=="],
 
     "@neondatabase/serverless/@types/node": ["@types/node@22.20.1", "", { "dependencies": { "undici-types": "~6.21.0" } }, "sha512-EANqOCF9QFyra+4pfxUcX9STKJpCLjMbObVzljIJomAWSnuSIEAvyzEU53GaajbXJEgdh0iEcPL+DGvpUd4k1Q=="],
 
