@@ -1,6 +1,6 @@
 {
   "name": "@absolutejs/agent-exchange-webauthn",
-  "version": "0.6.1",
+  "version": "0.6.2",
   "description": "Request-bound, user-verified WebAuthn approvals for @absolutejs/agent-exchange.",
   "type": "module",
   "license": "Apache-2.0",
@@ -51,14 +51,14 @@
   },
   "devDependencies": {
     "@absolutejs/agent-exchange": "0.6.0",
-    "@absolutejs/auth": "0.111.0",
+    "@absolutejs/auth": "0.112.0",
     "@absolutejs/changelog": "^0.10.0",
     "@types/bun": "^1.3.14",
     "typescript": "^5.9.0"
   },
   "peerDependencies": {
     "@absolutejs/agent-exchange": ">=0.5.0 <0.7",
-    "@absolutejs/auth": ">=0.111.0 <0.112"
+    "@absolutejs/auth": ">=0.111.0 <0.113"
   },
   "dependencies": {
     "@simplewebauthn/browser": "13.3.0"
