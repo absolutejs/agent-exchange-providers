@@ -1,0 +1,31 @@
+{
+  "contract": 2,
+  "identity": {
+    "name": "@absolutejs/agent-exchange-provider-conformance",
+    "category": "testing",
+    "tagline": "Test Agent Exchange providers for protocol conformance",
+    "description": "OAuth, DPoP, and black-box A2A security conformance checks for Agent Exchange providers.",
+    "docsUrl": "https://github.com/absolutejs/agent-exchange-providers/tree/main/conformance"
+  },
+  "discovery": {
+    "intents": ["test Agent Exchange providers for protocol conformance"],
+    "keywords": ["testing", "agent", "exchange", "provider", "conformance"]
+  },
+  "integration": {
+    "mode": "code-first",
+    "description": "Import @absolutejs/agent-exchange-provider-conformance in application code."
+  },
+  "settings": {
+    "type": "object",
+    "properties": {}
+  },
+  "wiring": [],
+  "requires": {
+    "peers": [
+      {
+        "name": "@absolutejs/agent-exchange",
+        "range": ">=0.5.0 <0.7"
+      }
+    ]
+  }
+}

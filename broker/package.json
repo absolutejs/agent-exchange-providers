@@ -1,6 +1,6 @@
 {
   "name": "@absolutejs/agent-exchange-broker",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "description": "Tenant-fenced, one-time token-confined broker contracts for AbsoluteJS Agent Exchange.",
   "type": "module",
   "license": "Apache-2.0",
@@ -17,7 +17,13 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js",
       "default": "./dist/index.js"
-    }
+    },
+    "./manifest": {
+      "types": "./manifest.d.mts",
+      "import": "./manifest.mjs",
+      "default": "./manifest.mjs"
+    },
+    "./manifest.json": "./manifest.json"
   },
   "files": [
     "CHANGELOG.md",
@@ -25,7 +31,10 @@
     "README.md",
     "SECURITY.md",
     "changelog.json",
-    "dist"
+    "dist",
+    "manifest.json",
+    "manifest.mjs",
+    "manifest.d.mts"
   ],
   "publishConfig": {
     "access": "public"
@@ -44,5 +53,8 @@
   "devDependencies": {
     "@absolutejs/agent-exchange": "0.6.0",
     "@absolutejs/changelog": "^0.10.0"
+  },
+  "absolutejs": {
+    "manifestContract": 2
   }
 }

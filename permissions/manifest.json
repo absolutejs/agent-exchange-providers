@@ -1,0 +1,31 @@
+{
+  "contract": 2,
+  "identity": {
+    "name": "@absolutejs/agent-exchange-permissions",
+    "category": "agents",
+    "tagline": "Manage owner-approved permissions for repeat agent actions",
+    "description": "Service profiles and owner-approved reusable permissions for secure Agent Exchange.",
+    "docsUrl": "https://github.com/absolutejs/agent-exchange-providers/tree/main/permissions"
+  },
+  "discovery": {
+    "intents": ["manage owner-approved permissions for repeat agent actions"],
+    "keywords": ["agents", "agent", "exchange", "permissions"]
+  },
+  "integration": {
+    "mode": "code-first",
+    "description": "Import @absolutejs/agent-exchange-permissions in application code."
+  },
+  "settings": {
+    "type": "object",
+    "properties": {}
+  },
+  "wiring": [],
+  "requires": {
+    "peers": [
+      {
+        "name": "@absolutejs/agent-exchange",
+        "range": ">=0.5.0 <0.7"
+      }
+    ]
+  }
+}

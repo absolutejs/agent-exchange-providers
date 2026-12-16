@@ -1,0 +1,31 @@
+{
+  "contract": 2,
+  "identity": {
+    "name": "@absolutejs/agent-exchange-broker",
+    "category": "agents",
+    "tagline": "Broker single-use agent requests within a tenant",
+    "description": "Tenant-fenced, one-time token-confined broker contracts for AbsoluteJS Agent Exchange.",
+    "docsUrl": "https://github.com/absolutejs/agent-exchange-providers/tree/main/broker"
+  },
+  "discovery": {
+    "intents": ["broker single-use agent requests within a tenant"],
+    "keywords": ["agents", "agent", "exchange", "broker"]
+  },
+  "integration": {
+    "mode": "code-first",
+    "description": "Import @absolutejs/agent-exchange-broker in application code."
+  },
+  "settings": {
+    "type": "object",
+    "properties": {}
+  },
+  "wiring": [],
+  "requires": {
+    "peers": [
+      {
+        "name": "@absolutejs/agent-exchange",
+        "range": ">=0.5.0 <0.7"
+      }
+    ]
+  }
+}

@@ -1,6 +1,6 @@
 {
   "name": "@absolutejs/agent-exchange-webauthn",
-  "version": "0.6.2",
+  "version": "0.6.3",
   "description": "Request-bound, user-verified WebAuthn approvals for @absolutejs/agent-exchange.",
   "type": "module",
   "license": "Apache-2.0",
@@ -26,7 +26,13 @@
       "types": "./dist/client.d.ts",
       "import": "./dist/client.js",
       "default": "./dist/client.js"
-    }
+    },
+    "./manifest": {
+      "types": "./manifest.d.mts",
+      "import": "./manifest.mjs",
+      "default": "./manifest.mjs"
+    },
+    "./manifest.json": "./manifest.json"
   },
   "files": [
     "CHANGELOG.md",
@@ -34,7 +40,10 @@
     "README.md",
     "SECURITY.md",
     "changelog.json",
-    "dist"
+    "dist",
+    "manifest.json",
+    "manifest.mjs",
+    "manifest.d.mts"
   ],
   "publishConfig": {
     "access": "public"
@@ -62,5 +71,8 @@
   },
   "dependencies": {
     "@simplewebauthn/browser": "13.3.0"
+  },
+  "absolutejs": {
+    "manifestContract": 2
   }
 }

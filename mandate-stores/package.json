@@ -1,6 +1,6 @@
 {
   "name": "@absolutejs/agent-exchange-mandate-stores",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "description": "Atomic PostgreSQL and Redis stores for Agent Exchange standing mandates.",
   "type": "module",
   "license": "Apache-2.0",
@@ -21,7 +21,13 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js",
       "default": "./dist/index.js"
-    }
+    },
+    "./manifest": {
+      "types": "./manifest.d.mts",
+      "import": "./manifest.mjs",
+      "default": "./manifest.mjs"
+    },
+    "./manifest.json": "./manifest.json"
   },
   "files": [
     "CHANGELOG.md",
@@ -29,7 +35,10 @@
     "README.md",
     "SECURITY.md",
     "changelog.json",
-    "dist"
+    "dist",
+    "manifest.json",
+    "manifest.mjs",
+    "manifest.d.mts"
   ],
   "publishConfig": {
     "access": "public"
@@ -51,5 +60,8 @@
   },
   "peerDependencies": {
     "@absolutejs/agent-exchange": ">=0.5.0 <0.7"
+  },
+  "absolutejs": {
+    "manifestContract": 2
   }
 }

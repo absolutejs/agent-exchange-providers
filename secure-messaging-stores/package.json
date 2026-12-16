@@ -1,6 +1,6 @@
 {
   "name": "@absolutejs/agent-exchange-secure-messaging-stores",
-  "version": "0.0.2",
+  "version": "0.0.3",
   "description": "Tenant-scoped atomic memory, Redis, and PostgreSQL receipt stores for Agent Exchange secure messaging.",
   "type": "module",
   "license": "Apache-2.0",
@@ -22,7 +22,13 @@
       "import": "./dist/index.js",
       "default": "./dist/index.js"
     },
-    "./migrations/postgres.sql": "./migrations/001_receipts.sql"
+    "./migrations/postgres.sql": "./migrations/001_receipts.sql",
+    "./manifest": {
+      "types": "./manifest.d.mts",
+      "import": "./manifest.mjs",
+      "default": "./manifest.mjs"
+    },
+    "./manifest.json": "./manifest.json"
   },
   "files": [
     "CHANGELOG.md",
@@ -31,7 +37,10 @@
     "SECURITY.md",
     "changelog.json",
     "dist",
-    "migrations"
+    "migrations",
+    "manifest.json",
+    "manifest.mjs",
+    "manifest.d.mts"
   ],
   "publishConfig": {
     "access": "public"
@@ -54,5 +63,8 @@
     "@absolutejs/agent-exchange": "0.6.0",
     "@absolutejs/agent-exchange-secure-messaging": "0.1.1",
     "@absolutejs/changelog": "^0.10.0"
+  },
+  "absolutejs": {
+    "manifestContract": 2
   }
 }

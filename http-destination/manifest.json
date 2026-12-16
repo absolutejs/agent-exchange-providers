@@ -1,0 +1,23 @@
+{
+  "contract": 2,
+  "identity": {
+    "name": "@absolutejs/agent-exchange-http-destination",
+    "category": "agents",
+    "tagline": "Deliver verification codes to a fixed HTTPS destination",
+    "description": "Fixed-endpoint HTTPS verification-code destination adapter for Agent Exchange.",
+    "docsUrl": "https://github.com/absolutejs/agent-exchange-providers/tree/main/http-destination"
+  },
+  "discovery": {
+    "intents": ["deliver verification codes to a fixed HTTPS destination"],
+    "keywords": ["agents", "agent", "exchange", "http", "destination"]
+  },
+  "integration": {
+    "mode": "code-first",
+    "description": "Import @absolutejs/agent-exchange-http-destination in application code."
+  },
+  "settings": {
+    "type": "object",
+    "properties": {}
+  },
+  "wiring": []
+}

@@ -1,0 +1,35 @@
+{
+  "contract": 2,
+  "identity": {
+    "name": "@absolutejs/agent-exchange-postgres",
+    "category": "storage",
+    "tagline": "Persist agent requests and broker claims in Postgres",
+    "description": "Durable tenant-scoped Agent Exchange requests, replay protection and broker claims for PostgreSQL.",
+    "docsUrl": "https://github.com/absolutejs/agent-exchange-providers/tree/main/postgres"
+  },
+  "discovery": {
+    "intents": ["persist agent requests and broker claims in Postgres"],
+    "keywords": ["storage", "agent", "exchange", "postgres"]
+  },
+  "integration": {
+    "mode": "code-first",
+    "description": "Import @absolutejs/agent-exchange-postgres in application code."
+  },
+  "settings": {
+    "type": "object",
+    "properties": {}
+  },
+  "wiring": [],
+  "requires": {
+    "peers": [
+      {
+        "name": "@absolutejs/agent-exchange",
+        "range": ">=0.5.0 <0.7"
+      },
+      {
+        "name": "@absolutejs/agent-exchange-broker",
+        "range": ">=0.3.0 <0.4"
+      }
+    ]
+  }
+}

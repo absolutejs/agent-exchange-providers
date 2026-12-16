@@ -1,0 +1,31 @@
+{
+  "contract": 2,
+  "identity": {
+    "name": "@absolutejs/agent-exchange-oauth-webcrypto",
+    "category": "security",
+    "tagline": "Sign OAuth proof-of-possession requests with WebCrypto",
+    "description": "Non-exportable WebCrypto ES256 DPoP signer for Agent Exchange OAuth.",
+    "docsUrl": "https://github.com/absolutejs/agent-exchange-providers/tree/main/oauth-webcrypto"
+  },
+  "discovery": {
+    "intents": ["sign OAuth proof-of-possession requests with WebCrypto"],
+    "keywords": ["security", "agent", "exchange", "oauth", "webcrypto"]
+  },
+  "integration": {
+    "mode": "code-first",
+    "description": "Import @absolutejs/agent-exchange-oauth-webcrypto in application code."
+  },
+  "settings": {
+    "type": "object",
+    "properties": {}
+  },
+  "wiring": [],
+  "requires": {
+    "peers": [
+      {
+        "name": "@absolutejs/agent-exchange-oauth",
+        "range": ">=0.3.0 <0.4"
+      }
+    ]
+  }
+}

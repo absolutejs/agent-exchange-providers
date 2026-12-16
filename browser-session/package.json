@@ -1,6 +1,6 @@
 {
   "name": "@absolutejs/browser-session",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "type": "module",
   "description": "Owner-bound expiring browser sessions for human handoff and protected agent destinations.",
   "license": "Apache-2.0",
@@ -19,14 +19,23 @@
     "./playwright": {
       "types": "./dist/playwright.d.ts",
       "import": "./dist/playwright.js"
-    }
+    },
+    "./manifest": {
+      "types": "./manifest.d.mts",
+      "import": "./manifest.mjs",
+      "default": "./manifest.mjs"
+    },
+    "./manifest.json": "./manifest.json"
   },
   "files": [
     "CHANGELOG.md",
     "LICENSE",
     "README.md",
     "changelog.json",
-    "dist"
+    "dist",
+    "manifest.json",
+    "manifest.mjs",
+    "manifest.d.mts"
   ],
   "publishConfig": {
     "access": "public"
@@ -46,5 +55,8 @@
   "dependencies": {
     "@absolutejs/egress": "0.3.5",
     "playwright-core": "1.63.0"
+  },
+  "absolutejs": {
+    "manifestContract": 2
   }
 }

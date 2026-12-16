@@ -1,0 +1,23 @@
+{
+  "contract": 2,
+  "identity": {
+    "name": "@absolutejs/browser-session",
+    "category": "security",
+    "tagline": "Create expiring browser sessions for human handoff",
+    "description": "Owner-bound expiring browser sessions for human handoff and protected agent destinations.",
+    "docsUrl": "https://github.com/absolutejs/agent-exchange-providers/tree/main/browser-session"
+  },
+  "discovery": {
+    "intents": ["create expiring browser sessions for human handoff"],
+    "keywords": ["security", "browser", "session"]
+  },
+  "integration": {
+    "mode": "code-first",
+    "description": "Import @absolutejs/browser-session in application code. Additional entry points include ./playwright."
+  },
+  "settings": {
+    "type": "object",
+    "properties": {}
+  },
+  "wiring": []
+}

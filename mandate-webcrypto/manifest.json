@@ -1,0 +1,33 @@
+{
+  "contract": 2,
+  "identity": {
+    "name": "@absolutejs/agent-exchange-mandate-webcrypto",
+    "category": "security",
+    "tagline": "Sign Agent Exchange mandates with non-exportable WebCrypto keys",
+    "description": "Non-exportable WebCrypto ES256 JWS provider for Agent Exchange standing mandates.",
+    "docsUrl": "https://github.com/absolutejs/agent-exchange-providers/tree/main/mandate-webcrypto"
+  },
+  "discovery": {
+    "intents": [
+      "sign Agent Exchange mandates with non-exportable WebCrypto keys"
+    ],
+    "keywords": ["security", "agent", "exchange", "mandate", "webcrypto"]
+  },
+  "integration": {
+    "mode": "code-first",
+    "description": "Import @absolutejs/agent-exchange-mandate-webcrypto in application code."
+  },
+  "settings": {
+    "type": "object",
+    "properties": {}
+  },
+  "wiring": [],
+  "requires": {
+    "peers": [
+      {
+        "name": "@absolutejs/agent-exchange",
+        "range": ">=0.5.0 <0.7"
+      }
+    ]
+  }
+}

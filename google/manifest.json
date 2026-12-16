@@ -1,0 +1,23 @@
+{
+  "contract": 2,
+  "identity": {
+    "name": "@absolutejs/agent-exchange-google",
+    "category": "agents",
+    "tagline": "Connect Gmail accounts to Agent Exchange through OAuth",
+    "description": "Capability-declared BYO Google Gmail OAuth adapter for Agent Exchange.",
+    "docsUrl": "https://github.com/absolutejs/agent-exchange-providers/tree/main/google"
+  },
+  "discovery": {
+    "intents": ["connect Gmail accounts to Agent Exchange through OAuth"],
+    "keywords": ["agents", "agent", "exchange", "google"]
+  },
+  "integration": {
+    "mode": "code-first",
+    "description": "Import @absolutejs/agent-exchange-google in application code."
+  },
+  "settings": {
+    "type": "object",
+    "properties": {}
+  },
+  "wiring": []
+}

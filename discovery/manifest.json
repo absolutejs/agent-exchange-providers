@@ -1,0 +1,31 @@
+{
+  "contract": 2,
+  "identity": {
+    "name": "@absolutejs/agent-exchange-discovery",
+    "category": "agents",
+    "tagline": "Review verification services discovered from email evidence",
+    "description": "Owner-reviewable verification-service discovery with authenticated email evidence.",
+    "docsUrl": "https://github.com/absolutejs/agent-exchange-providers/tree/main/discovery"
+  },
+  "discovery": {
+    "intents": ["review verification services discovered from email evidence"],
+    "keywords": ["agents", "agent", "exchange", "discovery"]
+  },
+  "integration": {
+    "mode": "code-first",
+    "description": "Import @absolutejs/agent-exchange-discovery in application code."
+  },
+  "settings": {
+    "type": "object",
+    "properties": {}
+  },
+  "wiring": [],
+  "requires": {
+    "peers": [
+      {
+        "name": "@absolutejs/agent-exchange-permissions",
+        "range": ">=0.2.0 <0.3"
+      }
+    ]
+  }
+}

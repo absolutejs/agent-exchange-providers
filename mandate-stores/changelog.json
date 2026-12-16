@@ -5,6 +5,16 @@
 		{
 			"changes": [
 				{
+					"kind": "added",
+					"summary": "Expose a contract 2 package manifest for discovery by developers, agent catalogs and Doctor."
+				}
+			],
+			"date": "2026-12-16",
+			"version": "0.2.3"
+		},
+		{
+			"changes": [
+				{
 					"kind": "fixed",
 					"summary": "Peer range on @absolutejs/agent-exchange widened to >=0.5.0 <0.7, so an app on agent-exchange 0.6.0 installs one copy of it instead of a nested older one"
 				}

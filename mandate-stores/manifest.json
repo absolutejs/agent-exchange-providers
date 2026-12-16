@@ -1,0 +1,31 @@
+{
+  "contract": 2,
+  "identity": {
+    "name": "@absolutejs/agent-exchange-mandate-stores",
+    "category": "storage",
+    "tagline": "Persist standing mandates atomically in Postgres or Redis",
+    "description": "Atomic PostgreSQL and Redis stores for Agent Exchange standing mandates.",
+    "docsUrl": "https://github.com/absolutejs/agent-exchange-providers/tree/main/mandate-stores"
+  },
+  "discovery": {
+    "intents": ["persist standing mandates atomically in Postgres or Redis"],
+    "keywords": ["storage", "agent", "exchange", "mandate", "stores"]
+  },
+  "integration": {
+    "mode": "code-first",
+    "description": "Import @absolutejs/agent-exchange-mandate-stores in application code."
+  },
+  "settings": {
+    "type": "object",
+    "properties": {}
+  },
+  "wiring": [],
+  "requires": {
+    "peers": [
+      {
+        "name": "@absolutejs/agent-exchange",
+        "range": ">=0.5.0 <0.7"
+      }
+    ]
+  }
+}

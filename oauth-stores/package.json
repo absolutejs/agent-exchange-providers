@@ -1,6 +1,6 @@
 {
   "name": "@absolutejs/agent-exchange-oauth-stores",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Memory, Redis, and PostgreSQL one-time OAuth session stores for Agent Exchange.",
   "type": "module",
   "license": "Apache-2.0",
@@ -21,13 +21,22 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js",
       "default": "./dist/index.js"
-    }
+    },
+    "./manifest": {
+      "types": "./manifest.d.mts",
+      "import": "./manifest.mjs",
+      "default": "./manifest.mjs"
+    },
+    "./manifest.json": "./manifest.json"
   },
   "files": [
     "dist",
     "LICENSE",
     "README.md",
-    "SECURITY.md"
+    "SECURITY.md",
+    "manifest.json",
+    "manifest.mjs",
+    "manifest.d.mts"
   ],
   "publishConfig": {
     "access": "public"
@@ -46,5 +55,8 @@
   },
   "peerDependencies": {
     "@absolutejs/agent-exchange-oauth": ">=0.3.0 <0.4"
+  },
+  "absolutejs": {
+    "manifestContract": 2
   }
 }

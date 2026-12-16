@@ -1,0 +1,35 @@
+{
+  "contract": 2,
+  "identity": {
+    "name": "@absolutejs/agent-exchange-webauthn",
+    "category": "security",
+    "tagline": "Require a user to approve agent requests with WebAuthn",
+    "description": "Request-bound, user-verified WebAuthn approvals for @absolutejs/agent-exchange.",
+    "docsUrl": "https://github.com/absolutejs/agent-exchange-providers/tree/main/webauthn"
+  },
+  "discovery": {
+    "intents": ["require a user to approve agent requests with WebAuthn"],
+    "keywords": ["security", "agent", "exchange", "webauthn"]
+  },
+  "integration": {
+    "mode": "code-first",
+    "description": "Import @absolutejs/agent-exchange-webauthn in application code. Additional entry points include ./client."
+  },
+  "settings": {
+    "type": "object",
+    "properties": {}
+  },
+  "wiring": [],
+  "requires": {
+    "peers": [
+      {
+        "name": "@absolutejs/agent-exchange",
+        "range": ">=0.5.0 <0.7"
+      },
+      {
+        "name": "@absolutejs/auth",
+        "range": ">=0.111.0 <0.113"
+      }
+    ]
+  }
+}

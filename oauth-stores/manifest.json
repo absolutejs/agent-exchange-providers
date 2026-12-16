@@ -1,0 +1,31 @@
+{
+  "contract": 2,
+  "identity": {
+    "name": "@absolutejs/agent-exchange-oauth-stores",
+    "category": "storage",
+    "tagline": "Store one-time OAuth sessions in memory, Redis or Postgres",
+    "description": "Memory, Redis, and PostgreSQL one-time OAuth session stores for Agent Exchange.",
+    "docsUrl": "https://github.com/absolutejs/agent-exchange-providers/tree/main/oauth-stores"
+  },
+  "discovery": {
+    "intents": ["store one-time OAuth sessions in memory, Redis or Postgres"],
+    "keywords": ["storage", "agent", "exchange", "oauth", "stores"]
+  },
+  "integration": {
+    "mode": "code-first",
+    "description": "Import @absolutejs/agent-exchange-oauth-stores in application code."
+  },
+  "settings": {
+    "type": "object",
+    "properties": {}
+  },
+  "wiring": [],
+  "requires": {
+    "peers": [
+      {
+        "name": "@absolutejs/agent-exchange-oauth",
+        "range": ">=0.3.0 <0.4"
+      }
+    ]
+  }
+}

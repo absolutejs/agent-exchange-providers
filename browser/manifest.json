@@ -1,0 +1,35 @@
+{
+  "contract": 2,
+  "identity": {
+    "name": "@absolutejs/agent-exchange-browser",
+    "category": "agents",
+    "tagline": "Deliver verification codes to a specific browser session",
+    "description": "Session-bound, model-blind browser verification destinations for Agent Exchange.",
+    "docsUrl": "https://github.com/absolutejs/agent-exchange-providers/tree/main/browser"
+  },
+  "discovery": {
+    "intents": ["deliver verification codes to a specific browser session"],
+    "keywords": ["agents", "agent", "exchange", "browser"]
+  },
+  "integration": {
+    "mode": "code-first",
+    "description": "Import @absolutejs/agent-exchange-browser in application code."
+  },
+  "settings": {
+    "type": "object",
+    "properties": {}
+  },
+  "wiring": [],
+  "requires": {
+    "peers": [
+      {
+        "name": "@absolutejs/agent-exchange",
+        "range": ">=0.5.0 <0.7"
+      },
+      {
+        "name": "@absolutejs/agent-exchange-destinations",
+        "range": ">=0.3.1 <0.4"
+      }
+    ]
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "contract": 2,
+  "identity": {
+    "name": "@absolutejs/agent-exchange-local",
+    "category": "agents",
+    "tagline": "Deliver encrypted verification codes to a local clipboard",
+    "description": "Model-blind local encrypted code delivery and expiring private clipboard adapters.",
+    "docsUrl": "https://github.com/absolutejs/agent-exchange-providers/tree/main/local"
+  },
+  "discovery": {
+    "intents": ["deliver encrypted verification codes to a local clipboard"],
+    "keywords": ["agents", "agent", "exchange", "local"]
+  },
+  "integration": {
+    "mode": "code-first",
+    "description": "Import @absolutejs/agent-exchange-local in application code. Additional entry points include ./windows."
+  },
+  "settings": {
+    "type": "object",
+    "properties": {}
+  },
+  "wiring": [],
+  "requires": {
+    "peers": [
+      {
+        "name": "@absolutejs/agent-exchange",
+        "range": ">=0.5.0 <0.7"
+      },
+      {
+        "name": "@absolutejs/e2ee-webcrypto",
+        "range": ">=0.2.1 <0.4"
+      }
+    ]
+  }
+}

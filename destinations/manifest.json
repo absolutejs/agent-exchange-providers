@@ -1,0 +1,23 @@
+{
+  "contract": 2,
+  "identity": {
+    "name": "@absolutejs/agent-exchange-destinations",
+    "category": "agents",
+    "tagline": "Define interchangeable destinations for verification codes",
+    "description": "Interchangeable, deterministic destination adapter contract for Agent Exchange.",
+    "docsUrl": "https://github.com/absolutejs/agent-exchange-providers/tree/main/destinations"
+  },
+  "discovery": {
+    "intents": ["define interchangeable destinations for verification codes"],
+    "keywords": ["agents", "agent", "exchange", "destinations"]
+  },
+  "integration": {
+    "mode": "code-first",
+    "description": "Import @absolutejs/agent-exchange-destinations in application code."
+  },
+  "settings": {
+    "type": "object",
+    "properties": {}
+  },
+  "wiring": []
+}

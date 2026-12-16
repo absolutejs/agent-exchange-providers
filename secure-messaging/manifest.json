@@ -1,0 +1,37 @@
+{
+  "contract": 2,
+  "identity": {
+    "name": "@absolutejs/agent-exchange-secure-messaging",
+    "category": "messaging",
+    "tagline": "Transport agent requests and receipts through encrypted messaging",
+    "description": "Strict-E2EE request and receipt transport for model-blind AbsoluteJS Agent Exchange.",
+    "docsUrl": "https://github.com/absolutejs/agent-exchange-providers/tree/main/secure-messaging"
+  },
+  "discovery": {
+    "intents": [
+      "transport agent requests and receipts through encrypted messaging"
+    ],
+    "keywords": ["messaging", "agent", "exchange", "secure"]
+  },
+  "integration": {
+    "mode": "code-first",
+    "description": "Import @absolutejs/agent-exchange-secure-messaging in application code."
+  },
+  "settings": {
+    "type": "object",
+    "properties": {}
+  },
+  "wiring": [],
+  "requires": {
+    "peers": [
+      {
+        "name": "@absolutejs/agent-exchange",
+        "range": ">=0.5.0 <0.7"
+      },
+      {
+        "name": "@absolutejs/secure-messaging",
+        "range": ">=0.5.1 <0.7"
+      }
+    ]
+  }
+}

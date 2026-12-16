@@ -1,6 +1,6 @@
 {
   "name": "@absolutejs/agent-exchange-postgres",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Durable tenant-scoped Agent Exchange requests, replay protection and broker claims for PostgreSQL.",
   "type": "module",
   "license": "Apache-2.0",
@@ -21,7 +21,13 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js",
       "default": "./dist/index.js"
-    }
+    },
+    "./manifest": {
+      "types": "./manifest.d.mts",
+      "import": "./manifest.mjs",
+      "default": "./manifest.mjs"
+    },
+    "./manifest.json": "./manifest.json"
   },
   "files": [
     "CHANGELOG.md",
@@ -29,7 +35,10 @@
     "README.md",
     "SECURITY.md",
     "changelog.json",
-    "dist"
+    "dist",
+    "manifest.json",
+    "manifest.mjs",
+    "manifest.d.mts"
   ],
   "publishConfig": {
     "access": "public"
@@ -53,5 +62,8 @@
   "peerDependencies": {
     "@absolutejs/agent-exchange": ">=0.5.0 <0.7",
     "@absolutejs/agent-exchange-broker": ">=0.3.0 <0.4"
+  },
+  "absolutejs": {
+    "manifestContract": 2
   }
 }

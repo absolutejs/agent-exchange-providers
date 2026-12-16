@@ -1,0 +1,23 @@
+{
+  "contract": 2,
+  "identity": {
+    "name": "@absolutejs/agent-exchange-microsoft",
+    "category": "agents",
+    "tagline": "Connect Microsoft Graph accounts to Agent Exchange",
+    "description": "Capability-declared BYO Microsoft Graph OAuth adapter for Agent Exchange.",
+    "docsUrl": "https://github.com/absolutejs/agent-exchange-providers/tree/main/microsoft"
+  },
+  "discovery": {
+    "intents": ["connect Microsoft Graph accounts to Agent Exchange"],
+    "keywords": ["agents", "agent", "exchange", "microsoft"]
+  },
+  "integration": {
+    "mode": "code-first",
+    "description": "Import @absolutejs/agent-exchange-microsoft in application code."
+  },
+  "settings": {
+    "type": "object",
+    "properties": {}
+  },
+  "wiring": []
+}
