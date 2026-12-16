@@ -55,7 +55,7 @@
   "devDependencies": {
     "@absolutejs/a2a": "0.4.0",
     "@absolutejs/agent-exchange-a2a": "0.3.1",
-    "@absolutejs/changelog": "^0.10.0",
+    "@absolutejs/changelog": "^0.10.3",
     "@types/bun": "^1.3.14",
     "typescript": "^5.9.0"
   },

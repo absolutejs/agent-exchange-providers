@@ -52,7 +52,7 @@
   },
   "devDependencies": {
     "@absolutejs/agent-exchange": "0.6.0",
-    "@absolutejs/changelog": "^0.10.0"
+    "@absolutejs/changelog": "^0.10.3"
   },
   "absolutejs": {
     "manifestContract": 2
