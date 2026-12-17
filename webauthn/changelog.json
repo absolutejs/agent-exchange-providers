@@ -5,6 +5,16 @@
 		{
 			"changes": [
 				{
+					"kind": "fixed",
+					"summary": "Allow Auth 0.113 in the WebAuthn approval adapter and its manifest alongside 0.111 and 0.112."
+				}
+			],
+			"date": "2026-12-17",
+			"version": "0.6.4"
+		},
+		{
+			"changes": [
+				{
 					"kind": "added",
 					"summary": "Expose a contract 2 package manifest for discovery by developers, agent catalogs and Doctor."
 				}
