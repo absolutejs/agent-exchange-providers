@@ -6,6 +6,20 @@
 			"changes": [
 				{
 					"kind": "added",
+					"summary": "Produce redacted Doctor evidence with the OAuth descriptor and sandbox A2A evaluators.",
+					"symbols": [
+						"inspectOAuthConformance",
+						"inspectSandboxA2aConformance"
+					]
+				}
+			],
+			"date": "2026-12-17",
+			"version": "0.4.0"
+		},
+		{
+			"changes": [
+				{
+					"kind": "added",
 					"summary": "Expose a contract 2 package manifest for discovery by developers, agent catalogs and Doctor."
 				}
 			],

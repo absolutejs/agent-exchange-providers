@@ -64,7 +64,7 @@
     },
     "conformance": {
       "name": "@absolutejs/agent-exchange-provider-conformance",
-      "version": "0.3.3",
+      "version": "0.4.0",
       "devDependencies": {
         "@absolutejs/a2a": "0.4.0",
         "@absolutejs/agent-exchange-a2a": "0.3.1",

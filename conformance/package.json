@@ -1,6 +1,6 @@
 {
   "name": "@absolutejs/agent-exchange-provider-conformance",
-  "version": "0.3.3",
+  "version": "0.4.0",
   "description": "OAuth, DPoP, and black-box A2A security conformance checks for Agent Exchange providers.",
   "type": "module",
   "license": "Apache-2.0",
@@ -63,6 +63,10 @@
     "@absolutejs/agent-exchange": ">=0.5.0 <0.7"
   },
   "absolutejs": {
-    "manifestContract": 2
+    "manifestContract": 2,
+    "doctorWiring": {
+      "contract": 1,
+      "evidence": "exchange-conformance"
+    }
   }
 }

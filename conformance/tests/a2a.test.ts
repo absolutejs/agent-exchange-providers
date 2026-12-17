@@ -9,6 +9,7 @@ import { describe, expect, test } from "bun:test";
 import {
   assertAgentExchangeA2aConformance,
   evaluateAgentExchangeA2aConformance,
+  inspectSandboxA2aConformance,
   type AgentExchangeA2aConformanceRequestPurpose,
   type AgentExchangeA2aConformanceTarget,
 } from "../src";
@@ -232,4 +233,22 @@ describe("Agent Exchange A2A conformance", () => {
       }),
     ).rejects.toThrow("sandbox target");
   });
+});
+
+test("Doctor evidence runs the gated suite and excludes findings and credentials", async () => {
+  const ok = await inspectSandboxA2aConformance(fixture());
+  expect(Object.keys(ok.checks)).toHaveLength(8);
+  expect(Object.values(ok.checks).every(Boolean)).toBe(true);
+  const failed = await inspectSandboxA2aConformance(
+    fixture({ sharedCredential: true }),
+  );
+  expect(failed.checks["credential-separation"]).toBe(false);
+  expect(JSON.stringify(failed)).not.toContain(A2A_TOKEN);
+  expect(JSON.stringify(failed)).not.toContain("detail");
+  await expect(
+    inspectSandboxA2aConformance({
+      ...fixture(),
+      acknowledgeExecution: undefined as never,
+    }),
+  ).rejects.toThrow("sandbox");
 });

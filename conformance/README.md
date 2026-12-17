@@ -63,3 +63,9 @@ ES256 proof, public key, method, normalized target URI, timestamp, nonce, and
 access-token hash. JWT segments must use canonical unpadded base64url encoding;
 alternate strings that decode to the same bytes are rejected so proof identity
 cannot be aliased through unused padding bits.
+
+## Doctor evidence
+
+Call `inspectOAuthConformance(descriptor)` for an offline assessment of a provider descriptor. For the active suite use `await inspectSandboxA2aConformance(target)` only with a disposable target, synthetic requests and the sandbox acknowledgment above. It executes the suite once. Use the inspect helper instead of calling the evaluator twice.
+
+Save one JSON result privately and run `absolute doctor --agent-exchange-provider-conformance --evidence exchange.json` within one minute. The report contains fixed checks, boolean outcomes, profile, timestamp and contract metadata. It omits credentials, provider names, URLs and diagnostic details. A descriptor assessment does not authenticate an account or test a live provider.

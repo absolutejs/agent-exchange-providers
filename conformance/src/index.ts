@@ -42,6 +42,19 @@ const httpsUrl = (value: string, name: string): URL => {
   return url;
 };
 
+const requiredFeatures = [
+  "authorizationCode",
+  "issuerIdentification",
+  "par",
+  "pkceS256",
+  "rar",
+  "resourceIndicators",
+] as const;
+const oauthChecks = [
+  ...requiredFeatures,
+  "senderConstrainedAccessTokens",
+] as const;
+
 export const evaluateOAuthProviderConformance = (
   descriptor: OAuthProviderDescriptor,
 ): OAuthConformanceReport => {
@@ -63,20 +76,9 @@ export const evaluateOAuthProviderConformance = (
     );
 
   const failures: string[] = [];
-  const requireFeature = (
-    name: keyof Omit<
-      OAuthProviderCapabilities,
-      "senderConstrainedAccessTokens"
-    >,
-  ) => {
+  for (const name of requiredFeatures) {
     if (descriptor.capabilities[name] !== "supported") failures.push(name);
-  };
-  requireFeature("authorizationCode");
-  requireFeature("issuerIdentification");
-  requireFeature("par");
-  requireFeature("pkceS256");
-  requireFeature("rar");
-  requireFeature("resourceIndicators");
+  }
   if (
     descriptor.capabilities.senderConstrainedAccessTokens !== "dpop" &&
     descriptor.capabilities.senderConstrainedAccessTokens !== "mtls"
@@ -238,4 +240,42 @@ export const verifyDpopProof = async (input: {
   return Object.freeze({ ...jwk });
 };
 
+import {
+  evaluateAgentExchangeA2aConformance,
+  type AgentExchangeA2aConformanceTarget,
+} from "./a2a";
 export * from "./a2a";
+
+const evidence = (profile: "oauth" | "a2a", checks: Record<string, boolean>) =>
+  ({
+    contract: 1,
+    kind: "exchange-conformance",
+    package: "@absolutejs/agent-exchange-provider-conformance",
+    observedAt: Date.now(),
+    profile,
+    checks,
+  }) as const;
+
+/** Offline descriptor assessment. Omit provider identity, endpoints and scopes. */
+export const inspectOAuthConformance = (
+  descriptor: OAuthProviderDescriptor,
+) => {
+  const { failures } = evaluateOAuthProviderConformance(descriptor);
+  return evidence(
+    "oauth",
+    Object.fromEntries(
+      oauthChecks.map((name) => [name, !failures.includes(name)]),
+    ),
+  );
+};
+
+/** Executes the existing active suite. Only use an isolated synthetic sandbox. */
+export const inspectSandboxA2aConformance = async (
+  target: AgentExchangeA2aConformanceTarget,
+) => {
+  const { findings } = await evaluateAgentExchangeA2aConformance(target);
+  return evidence(
+    "a2a",
+    Object.fromEntries(findings.map(({ check, passed }) => [check, passed])),
+  );
+};

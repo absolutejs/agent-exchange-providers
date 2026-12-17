@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import {
   assertPhishingResistantOAuthProvider,
   evaluateOAuthProviderConformance,
+  inspectOAuthConformance,
   type OAuthProviderDescriptor,
 } from "../src";
 
@@ -53,4 +54,18 @@ describe("OAuth provider conformance", () => {
       "does not satisfy",
     );
   });
+});
+
+test("Doctor evidence omits provider details and preserves unknown failures", () => {
+  const result = inspectOAuthConformance({
+    ...descriptor,
+    provider: "PRIVATE_MARKER",
+    capabilities: { ...descriptor.capabilities, par: "unknown" },
+  });
+  expect(Object.keys(result.checks)).toHaveLength(7);
+  expect(result.checks.par).toBe(false);
+  expect(Object.values(result.checks).filter(Boolean)).toHaveLength(6);
+  expect(JSON.stringify(result)).not.toMatch(
+    /PRIVATE_MARKER|example|messages.read/,
+  );
 });
