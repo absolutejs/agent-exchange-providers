@@ -1,0 +1,16 @@
+{
+	"contract": 1,
+	"name": "@absolutejs/agent-exchange-http-destination",
+	"releases": [
+		{
+			"changes": [
+				{
+					"kind": "fixed",
+					"summary": "A failed submission keeps its generic message but now carries a cause with only the HTTP status, the error's name and its code (never its message, the endpoint or the authorization), so Agent Exchange's health checks can tell a refused key, an unreachable endpoint and a timeout apart"
+				}
+			],
+			"date": "2026-12-21",
+			"version": "0.3.2"
+		}
+	]
+}

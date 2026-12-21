@@ -254,4 +254,24 @@ describe("Agent Exchange A2A adapter", () => {
     );
     expect(observedBodies).toHaveLength(0);
   });
+
+  test("a refused preparation carries its status for health tracking", async () => {
+    const { localFetch } = harness({ preparation: true });
+    const client = await connectAgentExchangeA2a({
+      fetch: async (input, init) =>
+        new Request(input, init).url.endsWith("/a2a/prepare")
+          ? new Response(null, { status: 401 })
+          : localFetch(input, init),
+      headers: { authorization: "Bearer delegated-agent" },
+      origin: "https://recipient.example",
+    });
+    const error: unknown = await client
+      .send(request())
+      .catch((caught: unknown) => caught);
+    expect(error).toBeInstanceOf(Error);
+    expect(error).toMatchObject({
+      message: "Agent Exchange A2A preparation failed",
+      status: 401,
+    });
+  });
 });

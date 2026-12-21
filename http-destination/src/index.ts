@@ -93,6 +93,29 @@ const configuredEndpoint = (value: string): URL => {
   return endpoint;
 };
 
+/** What a failure was, for health tracking (the HTTP status, the error's
+ *  name and code), never its message: a message can carry the endpoint,
+ *  the body or the authorization. */
+const failureCause = (error: unknown, timedOut: boolean): Error => {
+  const cause = new Error("Destination failure");
+  cause.name = timedOut
+    ? "TimeoutError"
+    : error instanceof Error
+      ? error.name
+      : "Error";
+  const code: unknown =
+    error instanceof Object ? Reflect.get(error, "code") : undefined;
+  const status: unknown =
+    error instanceof Object ? Reflect.get(error, "status") : undefined;
+  return Object.assign(
+    cause,
+    typeof code === "string" && /^[A-Za-z0-9_]{1,40}$/u.test(code)
+      ? { code }
+      : {},
+    typeof status === "number" ? { status } : {},
+  );
+};
+
 export const createAgentExchangeHttpDestination = (
   options: AgentExchangeHttpDestinationOptions,
 ): AgentExchangeDestinationAdapter => {
@@ -162,16 +185,23 @@ export const createAgentExchangeHttpDestination = (
           referrerPolicy: "no-referrer",
           signal: controller.signal,
         });
-        if (!response.ok)
-          throw new Error("Destination rejected the verification code");
+        if (!response.ok) {
+          await response.body?.cancel();
+          throw Object.assign(
+            new Error("Destination rejected the verification code"),
+            { status: response.status },
+          );
+        }
         await response.body?.cancel();
         return Object.freeze({
           reference:
             options.reference ?? `${options.id}:${input.request.exchangeId}`,
           status: "submitted" as const,
         });
-      } catch {
-        throw new Error("Fixed HTTP destination submission failed");
+      } catch (error) {
+        throw new Error("Fixed HTTP destination submission failed", {
+          cause: failureCause(error, controller.signal.aborted),
+        });
       } finally {
         clearTimeout(timer);
         authorization = "";

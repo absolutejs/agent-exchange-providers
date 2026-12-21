@@ -434,8 +434,14 @@ export const createAgentExchangeA2aClient = (options: {
             signal: AbortSignal.timeout(options.timeoutMs ?? 10_000),
           }),
         );
-        if (!response.ok)
-          throw new Error("Agent Exchange A2A preparation failed");
+        if (!response.ok) {
+          await response.body?.cancel();
+          // The status, for health tracking; the message stays generic.
+          throw Object.assign(
+            new Error("Agent Exchange A2A preparation failed"),
+            { status: response.status },
+          );
+        }
         if (
           response.headers.get("content-type")?.split(";", 1)[0]?.trim() !==
           AGENT_EXCHANGE_PREPARATION_MEDIA_TYPE

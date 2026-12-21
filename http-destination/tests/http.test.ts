@@ -140,4 +140,42 @@ describe("fixed HTTP destination", () => {
       }),
     ).rejects.toThrow("submission failed");
   });
+
+  test("a failure carries its status, name and code, never its message", async () => {
+    const failing = (fetcher: () => Promise<Response>) =>
+      createAgentExchangeHttpDestination({
+        authorization: () => "Bearer secret-credential",
+        endpoint: "https://accounts.example.com/api/verify",
+        fetcher,
+        id: "accounts-example",
+        operations: ["verification.submit"],
+      }).submit({
+        plaintext: new TextEncoder().encode("482193"),
+        request: request(),
+        tenantId: "tenant-1",
+      });
+    const causeOf = async (fetcher: () => Promise<Response>) => {
+      const error: unknown = await Promise.resolve(failing(fetcher)).catch(
+        (caught: unknown) => caught,
+      );
+      if (!(error instanceof Error)) throw new Error("expected a failure");
+      expect(error.message).toBe("Fixed HTTP destination submission failed");
+      const cause = error.cause;
+      if (!(cause instanceof Error)) throw new Error("expected a cause");
+      expect(cause.message).toBe("Destination failure");
+      expect(JSON.stringify({ ...cause, stack: "" })).not.toContain("secret");
+      return cause;
+    };
+    expect(
+      await causeOf(async () => new Response(null, { status: 401 })),
+    ).toMatchObject({ status: 401 });
+    expect(
+      await causeOf(async () => {
+        throw Object.assign(
+          new TypeError("connect https://accounts.example.com Bearer secret"),
+          { code: "ECONNREFUSED" },
+        );
+      }),
+    ).toMatchObject({ code: "ECONNREFUSED", name: "TypeError" });
+  });
 });
