@@ -61,6 +61,16 @@ export function createBrowserSessionPool<Page>(options: {
   };
   const entries = new Map<string, Entry>();
   let stopped = false;
+  /* What the health checks read (`@absolutejs/browser-session/health`). */
+  const record = {
+    capacityRefusals: 0,
+    consecutiveLaunchFailures: 0,
+    lastCapacityRefusalAt: undefined as number | undefined,
+    lastLaunchAt: undefined as number | undefined,
+    lastLaunchFailureAt: undefined as number | undefined,
+    launchFailures: 0,
+    launches: 0,
+  };
   const snapshot = (entry: Entry): BrowserSessionInfo => ({ ...entry.info });
   async function closeEntry(entry: Entry) {
     if (entry.closing) return entry.closing;
@@ -199,8 +209,13 @@ export function createBrowserSessionPool<Page>(options: {
         }))
       )
         throw Error("Browser session unavailable");
-      if (stopped || entries.size >= maximum)
+      if (stopped || entries.size >= maximum) {
+        if (!stopped) {
+          record.capacityRefusals += 1;
+          record.lastCapacityRefusalAt = now();
+        }
         throw Error("Browser capacity unavailable");
+      }
       const id = crypto.randomUUID();
       const entry: Entry = {
         info: { ...frozen, id, expiresAt: now() + lifetime, state: "starting" },
@@ -213,11 +228,24 @@ export function createBrowserSessionPool<Page>(options: {
         void closeEntry(entry).catch(() => {});
       }, lifetime);
       entry.opening = (async () => {
-        entry.resource = await options.launch({
-          id,
-          scope: frozen,
-          signal: entry.controller.signal,
-        });
+        try {
+          entry.resource = await options.launch({
+            id,
+            scope: frozen,
+            signal: entry.controller.signal,
+          });
+        } catch (error) {
+          // A launch the pool itself cut short (stopped, expired) isn't broken.
+          if (!entry.controller.signal.aborted) {
+            record.launchFailures += 1;
+            record.consecutiveLaunchFailures += 1;
+            record.lastLaunchFailureAt = now();
+          }
+          throw error;
+        }
+        record.launches += 1;
+        record.consecutiveLaunchFailures = 0;
+        record.lastLaunchAt = now();
       })();
       try {
         await entry.opening;
@@ -261,6 +289,7 @@ export function createBrowserSessionPool<Page>(options: {
         stopped,
         terminationFailures: [...entries.values()].filter((e) => e.failedClose)
           .length,
+        ...record,
       };
     },
   };

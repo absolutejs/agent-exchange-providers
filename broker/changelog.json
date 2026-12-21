@@ -6,6 +6,20 @@
 			"changes": [
 				{
 					"kind": "added",
+					"summary": "Health tracking: the broker records its store, credential resolver and provider calls for agent_exchange_broker in @absolutejs/agent-exchange/health. A credential that resolves already expired is recorded as expired; a provider result that echoes the token is recorded as a leak"
+				},
+				{
+					"kind": "changed",
+					"summary": "Requires @absolutejs/agent-exchange 0.6.2 or later (the peer range is now >=0.6.2 <0.7), for the recorders its /health exports"
+				}
+			],
+			"date": "2026-12-21",
+			"version": "0.4.0"
+		},
+		{
+			"changes": [
+				{
+					"kind": "added",
 					"summary": "Expose a contract 2 package manifest for discovery by developers, agent catalogs and Doctor."
 				}
 			],

@@ -1,4 +1,11 @@
 import type { AgentExchangeRequest } from "@absolutejs/agent-exchange";
+import {
+  agentExchangeFailureKind,
+  recordAgentExchangeFailure,
+  recordAgentExchangeProblem,
+  recordAgentExchangeSuccess,
+  watchAgentExchangeCalls,
+} from "@absolutejs/agent-exchange/health";
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder("utf-8", { fatal: true });
@@ -59,6 +66,47 @@ export type OAuthFetch = (
   input: string,
   init: RequestInit,
 ) => Promise<Response>;
+
+/* OAuth errors that mean the provider refuses this client, whatever the
+ * status (RFC 6749 allows 400 for invalid_client). */
+const REFUSED_CLIENT = new Set(["invalid_client", "unauthorized_client"]);
+
+/** One call to the provider's endpoint, recorded for agent_exchange_oauth:
+ *  a thrown error by its kind, an unaccepted answer by its status, or by the
+ *  OAuth error code when it says the client is refused. */
+const callEndpoint = async (
+  key: string,
+  send: () => Promise<Response>,
+  accepted: (response: Response) => boolean,
+): Promise<Response> => {
+  let response: Response;
+  try {
+    response = await send();
+  } catch (error) {
+    recordAgentExchangeFailure("oauth", key, error);
+    throw error;
+  }
+  if (accepted(response)) {
+    recordAgentExchangeSuccess("oauth", key);
+    return response;
+  }
+  const code: unknown = await response
+    .clone()
+    .json()
+    .then(
+      (body: unknown) =>
+        body instanceof Object ? Reflect.get(body, "error") : undefined,
+      () => undefined,
+    );
+  recordAgentExchangeProblem(
+    "oauth",
+    key,
+    typeof code === "string" && REFUSED_CLIENT.has(code)
+      ? "credentials"
+      : agentExchangeFailureKind({ status: response.status }),
+  );
+  return response;
+};
 
 const fail = (message: string): never => {
   throw new Error(`OAuth exchange failed: ${message}`);
@@ -188,6 +236,10 @@ export const createHardenedOAuthAuthorizationClient = (options: {
   validateProfile(options.profile);
   const requestFetch = options.fetch ?? fetch;
   const now = options.now ?? Date.now;
+  // Recorded for the agent_exchange_oauth health check.
+  const sessionStore = watchAgentExchangeCalls("oauth", options.sessionStore, {
+    prefix: "session-store.",
+  });
 
   return {
     begin: async (request: AgentExchangeRequest) => {
@@ -207,14 +259,16 @@ export const createHardenedOAuthAuthorizationClient = (options: {
         scope: options.profile.scopes.join(" "),
         state,
       });
-      const response = await requestFetch(
-        options.profile.pushedAuthorizationRequestEndpoint,
-        {
-          body,
-          headers: { "content-type": "application/x-www-form-urlencoded" },
-          method: "POST",
-          redirect: "error",
-        },
+      const response = await callEndpoint(
+        "par",
+        () =>
+          requestFetch(options.profile.pushedAuthorizationRequestEndpoint, {
+            body,
+            headers: { "content-type": "application/x-www-form-urlencoded" },
+            method: "POST",
+            redirect: "error",
+          }),
+        (answer) => answer.status === 201,
       );
       if (response.status !== 201) fail("PAR was not accepted");
       const parsed = await readJson(response);
@@ -230,7 +284,7 @@ export const createHardenedOAuthAuthorizationClient = (options: {
       const expiresIn = parsed.expires_in as number;
       const expiresAt = Math.min(request.expiresAt, now() + expiresIn * 1000);
       if (
-        !(await options.sessionStore.save({
+        !(await sessionStore.save({
           codeVerifier,
           exchangeId: request.exchangeId,
           expiresAt,
@@ -251,7 +305,7 @@ export const createHardenedOAuthAuthorizationClient = (options: {
       readonly iss: string;
       readonly state: string;
     }) => {
-      const session = await options.sessionStore.consume(input.state);
+      const session = await sessionStore.consume(input.state);
       if (session === undefined)
         throw new Error(
           "OAuth exchange failed: invalid authorization response",
@@ -326,6 +380,9 @@ export const redeemOAuthGrant = async <Result>(options: {
   )
     fail("grant binding mismatch");
   const requestFetch = options.fetch ?? fetch;
+  const dpop = watchAgentExchangeCalls("oauth", options.dpop, {
+    prefix: "dpop.",
+  });
   const body = new URLSearchParams({
     client_id: options.profile.clientId,
     code: options.grant.code,
@@ -339,7 +396,7 @@ export const redeemOAuthGrant = async <Result>(options: {
       body,
       headers: {
         "content-type": "application/x-www-form-urlencoded",
-        dpop: await options.dpop.createProof({
+        dpop: await dpop.createProof({
           htm: "POST",
           htu: options.profile.tokenEndpoint,
           ...(nonce === undefined ? {} : { nonce }),
@@ -348,10 +405,21 @@ export const redeemOAuthGrant = async <Result>(options: {
       method: "POST",
       redirect: "error",
     });
-  let response = await exchange();
+  // The first answer may be the server asking for a DPoP nonce: not a failure.
+  const nonceRequested = (answer: Response) =>
+    !answer.ok && (answer.headers.get("dpop-nonce")?.length ?? 0) > 0;
+  let response = await callEndpoint(
+    "token",
+    () => exchange(),
+    (answer) => answer.ok || nonceRequested(answer),
+  );
   const nonce = response.headers.get("dpop-nonce");
   if (!response.ok && nonce !== null && nonce.length <= 1024)
-    response = await exchange(nonce);
+    response = await callEndpoint(
+      "token",
+      () => exchange(nonce),
+      (answer) => answer.ok,
+    );
   if (!response.ok) fail("token redemption failed");
   const parsed = await readJson(response);
   if (

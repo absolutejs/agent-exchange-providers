@@ -37,3 +37,10 @@ mailbox, origin, operation and profile/adapter revision. They require owner
 passkey approval and expire after 30 days or 100 uses. Recovery and other
 security-changing risks cannot enable saved permission. Hosts must classify
 operations honestly and recheck active access before every execution.
+
+## Health checks
+
+The manager records its permission store for `agent_exchange_permissions` in
+`@absolutejs/agent-exchange/health`. Nothing to wire up. The mandate authority
+records its own signer, store and verifier under `agent_exchange_mandates`.
+Requires `@absolutejs/agent-exchange` 0.6.2 or later.

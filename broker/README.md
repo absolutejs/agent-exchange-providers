@@ -14,3 +14,13 @@ The broker also accepts
 `standing-mandate + token-confined-broker + purpose-bound` after the host has
 cryptographically authorized and atomically consumed the request's separate
 `mandateId`. The broker does not verify mandates itself.
+
+## Health checks
+
+The broker records its store, credential resolver and provider calls for
+`agent_exchange_broker` in `@absolutejs/agent-exchange/health`'s
+`createAgentExchangeHealthChecks`, beside the exchange's own checks. Nothing to
+wire up. A credential that resolves already expired is recorded as `expired`
+and only warns unless it keeps happening. A provider result that echoes the
+token fails `agent_exchange_leaks` at once. Requires
+`@absolutejs/agent-exchange` 0.6.2 or later.

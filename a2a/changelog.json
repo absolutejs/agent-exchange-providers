@@ -5,6 +5,16 @@
 		{
 			"changes": [
 				{
+					"kind": "fixed",
+					"summary": "A refused preparation request carries its HTTP status on the error, so Agent Exchange's health checks can tell a refused key from an unreachable endpoint"
+				}
+			],
+			"date": "2026-12-21",
+			"version": "0.3.3"
+		},
+		{
+			"changes": [
+				{
 					"kind": "added",
 					"summary": "Expose a contract 2 package manifest for discovery by developers, agent catalogs and Doctor."
 				}
