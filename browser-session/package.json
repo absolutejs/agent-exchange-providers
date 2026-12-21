@@ -1,6 +1,6 @@
 {
   "name": "@absolutejs/browser-session",
-  "version": "0.2.3",
+  "version": "0.2.4",
   "type": "module",
   "description": "Owner-bound expiring browser sessions for human handoff and protected agent destinations.",
   "license": "Apache-2.0",
@@ -19,6 +19,10 @@
     "./playwright": {
       "types": "./dist/playwright.d.ts",
       "import": "./dist/playwright.js"
+    },
+    "./health": {
+      "types": "./dist/health.d.ts",
+      "import": "./dist/health.js"
     },
     "./manifest": {
       "types": "./manifest.d.mts",
@@ -43,12 +47,13 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "test": "bun test tests/",
-    "build": "bun build src/index.ts --outdir dist --target=browser && bun build src/playwright.ts --outdir dist --target=bun --external playwright-core --external @absolutejs/egress/transport && tsc -p tsconfig.build.json",
+    "build": "bun build src/index.ts --outdir dist --target=browser && bun build src/health.ts --outdir dist --target=browser --external @absolutejs/health && bun build src/playwright.ts --outdir dist --target=bun --external playwright-core --external @absolutejs/egress/transport && tsc -p tsconfig.build.json",
     "check:package": "bun run typecheck && bun run test && bun run build && absolute-changelog check",
     "prepublishOnly": "bun run check:package"
   },
   "devDependencies": {
     "@absolutejs/changelog": "^0.10.3",
+    "@absolutejs/health": "0.7.0",
     "@types/bun": "^1.3.14",
     "typescript": "^5.9.0"
   },
@@ -58,5 +63,13 @@
   },
   "absolutejs": {
     "manifestContract": 2
+  },
+  "peerDependencies": {
+    "@absolutejs/health": ">=0.6.0 <0.8.0"
+  },
+  "peerDependenciesMeta": {
+    "@absolutejs/health": {
+      "optional": true
+    }
   }
 }

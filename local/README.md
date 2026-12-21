@@ -33,3 +33,9 @@ with unrestricted shell access from deliberately inspecting the OS clipboard.
 Third-party clipboard monitors are outside Windows history opt-out controls.
 Expiry is best effort if the helper/OS is killed or suspended. The recipient must
 never expose envelopes, clipboard reads, mail bodies or tokens as MCP tools.
+
+## Health checks
+
+`createPostgresLocalDeliveryStore` records its queries for
+`agent_exchange_relay` in `@absolutejs/agent-exchange/health`. Nothing to wire
+up. Requires `@absolutejs/agent-exchange` 0.6.2 or later.

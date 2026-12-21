@@ -37,3 +37,29 @@ the returned `focusId`; changed focus or a reloaded document fails closed. Filli
 replaces the selected field value so retrying acknowledged input cannot append a
 password twice. Hosts must show the selected field and confirm accepted input.
 Human input waits for an in-flight preview; protected verification stays exclusive.
+
+## Health checks
+
+`@absolutejs/browser-session/health` turns a pool's `metrics()` into checks for
+`@absolutejs/health` (an optional peer):
+
+```ts
+import { createHealthChecker } from "@absolutejs/health";
+import { createBrowserSessionHealthChecks } from "@absolutejs/browser-session/health";
+
+const checker = createHealthChecker({
+  checks: createBrowserSessionHealthChecks(pool),
+});
+```
+
+| Check                         | Fails when                                                                                           |
+| ----------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `browser_session_launch`      | Browsers fail to start 3 times in a row. One failure warns. Launches the pool cut short don't count. |
+| `browser_session_capacity`    | The pool has stopped. Turning sessions away because all are in use warns.                            |
+| `browser_session_termination` | A browser didn't confirm it closed; its process may still be running. Fails at once.                 |
+
+`metrics()` now also reports `launches`, `launchFailures`,
+`consecutiveLaunchFailures`, `capacityRefusals` and when each last happened.
+Messages carry counts only, never an owner, account, origin or page. Options:
+`windowMs` (15 min), `failAfter` (3), `graceMs` (2 min startup grace, not for
+termination), `exclude`, `describe`, `group`.

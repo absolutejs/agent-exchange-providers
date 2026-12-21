@@ -6,6 +6,20 @@
 			"changes": [
 				{
 					"kind": "added",
+					"summary": "Health tracking: the client records the PAR and token endpoints, the session store and the DPoP signer for agent_exchange_oauth. A DPoP nonce challenge is not a failure; invalid_client or unauthorized_client is recorded as refused credentials whatever the status"
+				},
+				{
+					"kind": "changed",
+					"summary": "Requires @absolutejs/agent-exchange 0.6.2 or later (the peer range is now >=0.6.2 <0.7), for the recorders its /health exports"
+				}
+			],
+			"date": "2026-12-21",
+			"version": "0.4.0"
+		},
+		{
+			"changes": [
+				{
+					"kind": "added",
 					"summary": "Expose a contract 2 package manifest for discovery by developers, agent catalogs and Doctor."
 				}
 			],

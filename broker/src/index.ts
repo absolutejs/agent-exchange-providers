@@ -1,4 +1,9 @@
 import {
+  recordAgentExchangeCall,
+  recordAgentExchangeProblem,
+  watchAgentExchangeCalls,
+} from "@absolutejs/agent-exchange/health";
+import {
   containsSensitiveValue,
   type AgentExchangeRequest,
   type SensitiveValueSinkResult,
@@ -108,6 +113,10 @@ export const createTokenConfinedBroker = (options: {
   readonly store: TokenConfinedBrokerStore;
 }) => {
   const now = options.now ?? Date.now;
+  // Recorded for the agent_exchange_broker health check.
+  const store = watchAgentExchangeCalls("broker", options.store, {
+    prefix: "store.",
+  });
 
   return Object.freeze({
     execute: async (input: {
@@ -119,7 +128,7 @@ export const createTokenConfinedBroker = (options: {
       const provider = options.providers[input.request.resource.provider];
       if (provider === undefined)
         throw new Error("Token-confined broker rejected the request");
-      const claimed = await options.store.claim({
+      const claimed = await store.claim({
         exchangeId: input.request.exchangeId,
         expiresAt: input.request.expiresAt,
         provider: input.request.resource.provider,
@@ -130,28 +139,51 @@ export const createTokenConfinedBroker = (options: {
 
       let token = "";
       try {
-        const credential = await options.credentials.resolve({
-          accountRef: input.request.resource.accountRef,
-          exchangeId: input.request.exchangeId,
-          provider: input.request.resource.provider,
-          subject: input.request.requester.subject,
-          tenantId: input.tenantId,
-        });
+        const credential = await recordAgentExchangeCall(
+          "broker",
+          "credentials.resolve",
+          () =>
+            options.credentials.resolve({
+              accountRef: input.request.resource.accountRef,
+              exchangeId: input.request.exchangeId,
+              provider: input.request.resource.provider,
+              subject: input.request.requester.subject,
+              tenantId: input.tenantId,
+            }),
+          (resolved) => resolved.accessToken.length > 0,
+        );
         token = credential.accessToken;
         if (
-          token.length === 0 ||
-          (credential.expiresAt !== undefined && credential.expiresAt <= now())
-        )
+          credential.expiresAt !== undefined &&
+          credential.expiresAt <= now()
+        ) {
+          recordAgentExchangeProblem(
+            "broker",
+            "credentials.resolve",
+            "expired",
+          );
           throw new Error("credential unavailable");
-        const submitted = await provider.execute({
-          accessToken: token,
-          request: input.request,
-          tenantId: input.tenantId,
-        });
+        }
+        if (token.length === 0) throw new Error("credential unavailable");
+        const providerKey = `provider.${input.request.resource.provider}`;
+        const submitted = await recordAgentExchangeCall(
+          "broker",
+          providerKey,
+          () =>
+            provider.execute({
+              accessToken: token,
+              request: input.request,
+              tenantId: input.tenantId,
+            }),
+          (result) => result.status === "submitted",
+        );
         if (
-          submitted.status !== "submitted" ||
           containsSensitiveValue(submitted, new TextEncoder().encode(token))
-        )
+        ) {
+          recordAgentExchangeProblem("leaks", "broker result", "leak");
+          throw new Error("unsafe provider result");
+        }
+        if (submitted.status !== "submitted")
           throw new Error("unsafe provider result");
         const completedAt = now();
         if (completedAt >= input.request.expiresAt)
@@ -172,7 +204,7 @@ export const createTokenConfinedBroker = (options: {
           tenantId: input.tenantId,
         });
         if (
-          !(await options.store.complete({
+          !(await store.complete({
             exchangeId: input.request.exchangeId,
             ...(receipt.reference === undefined
               ? {}
@@ -183,7 +215,7 @@ export const createTokenConfinedBroker = (options: {
           throw new Error("completion conflict");
         return receipt;
       } catch {
-        await options.store.fail({
+        await store.fail({
           exchangeId: input.request.exchangeId,
           tenantId: input.tenantId,
         });

@@ -1,3 +1,4 @@
+import { watchAgentExchangeCalls } from "@absolutejs/agent-exchange/health";
 import type {
   AgentExchangeMandateActor,
   AgentExchangeMandateGrant,
@@ -92,6 +93,10 @@ export function createAgentExchangePermissionManager(options: {
   now?: () => number;
 }) {
   const now = options.now ?? Date.now;
+  // Recorded for the agent_exchange_permissions health check.
+  const store = watchAgentExchangeCalls("permissions", options.store, {
+    prefix: "store.",
+  });
   const profiles = new Map<string, ServiceProfile>();
   for (const value of options.profiles) {
     const p = structuredClone(value);
@@ -134,7 +139,7 @@ export function createAgentExchangePermissionManager(options: {
   return {
     profiles: () => [...profiles.values()].map((p) => structuredClone(p)),
     async reusable(input: PermissionScope) {
-      const row = await options.store.findReusable(scopeKey(input), now());
+      const row = await store.findReusable(scopeKey(input), now());
       return row ? assertCurrent(row, input) : undefined;
     },
     async prepare(
@@ -176,17 +181,17 @@ export function createAgentExchangePermissionManager(options: {
           grants: [{ ...p.grant, accountRef: input.accountRef }],
         },
       };
-      await options.store.create(record);
+      await store.create(record);
       return structuredClone(record);
     },
     async get(id: string, owner: AgentExchangeMandatePrincipal) {
-      const r = await options.store.get(id);
+      const r = await store.get(id);
       if (!r || !samePrincipal(r.draft.issuer, owner))
         throw Error("Permission unavailable");
       return r;
     },
     async assertActive(id: string, input: PermissionScope) {
-      const r = await options.store.get(id);
+      const r = await store.get(id);
       if (!r || r.state !== "active" || !r.signedMandate)
         throw Error("Permission unavailable");
       return assertCurrent(r, input);
@@ -196,13 +201,13 @@ export function createAgentExchangePermissionManager(options: {
       owner: AgentExchangeMandatePrincipal,
       approval: AgentExchangeStandingMandateInput["approval"],
     ) {
-      const r = await options.store.get(id);
+      const r = await store.get(id);
       if (!r || r.state !== "pending" || !samePrincipal(r.draft.issuer, owner))
         throw Error("Approval unavailable");
       assertCurrent(r);
       const issued = await options.authority.issue({ ...r.draft, approval });
       if (
-        !(await options.store.transition(
+        !(await store.transition(
           id,
           owner,
           ["pending"],
@@ -220,18 +225,13 @@ export function createAgentExchangePermissionManager(options: {
       };
     },
     async deny(id: string, owner: AgentExchangeMandatePrincipal) {
-      if (!(await options.store.transition(id, owner, ["pending"], "denied")))
+      if (!(await store.transition(id, owner, ["pending"], "denied")))
         throw Error("Request changed");
       await options.authority.revoke({ issuer: owner, mandateId: id });
     },
     async revoke(id: string, owner: AgentExchangeMandatePrincipal) {
       if (
-        !(await options.store.transition(
-          id,
-          owner,
-          ["pending", "active"],
-          "revoked",
-        ))
+        !(await store.transition(id, owner, ["pending", "active"], "revoked"))
       )
         throw Error("Permission unavailable");
       await options.authority.revoke({ issuer: owner, mandateId: id });
