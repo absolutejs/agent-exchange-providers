@@ -46,3 +46,7 @@ Licensed under Apache-2.0.
 ## Migration to 0.2.0
 
 Drain old writers and quarantine v2 records. Require a host codec with authenticated seal and open bound to the supplied tenant, exchange and expiry context. Use a protected key service, rotate keys with read compatibility and never import plaintext as verified. The synthetic mode is only for offline tests. See the Agent Exchange 0.8 migration guide for review and recovery.
+
+## Secure Messaging 0.8 migration
+
+Upgrade the Exchange messaging adapter and stores together. Construct one write handler per receiving device with a protected, durable reply ledger and a live authorize callback for the verified tenant, device, sender and exact frame. Pass the returned object to receiveAndHandle. Keep request and receipt authorization, device-bound receipt storage and Exchange execution claims in place. Reconcile old pending deliveries before cutover. Review ambiguous outcomes against the receiver before confirming exact replies or establishing no effect and issuing fresh approval.

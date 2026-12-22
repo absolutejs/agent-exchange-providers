@@ -35,7 +35,7 @@
       },
       {
         "name": "@absolutejs/agent-exchange-secure-messaging",
-        "range": ">=0.3.0 <0.4"
+        "range": ">=0.4.0 <0.5"
       }
     ]
   }

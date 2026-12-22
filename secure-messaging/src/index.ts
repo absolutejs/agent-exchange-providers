@@ -17,6 +17,7 @@ import {
   watchAgentExchangeCalls,
 } from "@absolutejs/agent-exchange/health";
 import type {
+  MessagingHandler,
   SecureMessagingApplicationHandler,
   SecureMessagingClient,
 } from "@absolutejs/secure-messaging";
@@ -98,7 +99,11 @@ export type AgentExchangeSecureMessagingRequestAuthorization = {
   readonly signedMandate?: SignedAgentExchangeStandingMandate;
 };
 
-export type AgentExchangeSecureMessagingHandlerOptions = {
+type WriteHandler = Extract<MessagingHandler, { kind: "write" }>;
+export type AgentExchangeSecureMessagingHandlerOptions = Pick<
+  WriteHandler,
+  "ledger" | "authorize"
+> & {
   readonly authorizeReceipt: (input: {
     exchangeId: string;
     senderDeviceId: string;
@@ -688,7 +693,15 @@ export const createAgentExchangeSecureMessagingTransport = (
 
 export const createAgentExchangeSecureMessagingHandler = (
   options: AgentExchangeSecureMessagingHandlerOptions,
-): SecureMessagingApplicationHandler => {
+): WriteHandler => {
+  if (
+    options.ledger?.durable !== true ||
+    options.ledger.protected !== true ||
+    typeof options.ledger.execute !== "function" ||
+    typeof options.authorize !== "function"
+  )
+    throw Error("Protected write authorization required");
+
   const now = options.now ?? Date.now;
   const maximumTtlMs = positiveLimit(
     options.maximumTtlMs ?? DEFAULT_MAXIMUM_TTL_MS,
@@ -713,7 +726,7 @@ export const createAgentExchangeSecureMessagingHandler = (
     prefix: "receipts.",
   });
 
-  return async ({ message }) => {
+  const handle: SecureMessagingApplicationHandler = async ({ message }) => {
     const wire = parseWireMessage(message.plaintext, {
       allowInsecureLocalhost: options.allowInsecureLocalhost ?? false,
       maximumEnvelopeBytes,
@@ -821,5 +834,11 @@ export const createAgentExchangeSecureMessagingHandler = (
     } finally {
       delivery.envelope.fill(0);
     }
+  };
+  return {
+    kind: "write",
+    ledger: options.ledger,
+    authorize: options.authorize,
+    handle,
   };
 };

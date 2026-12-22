@@ -269,20 +269,20 @@
     },
     "secure-messaging": {
       "name": "@absolutejs/agent-exchange-secure-messaging",
-      "version": "0.3.1",
+      "version": "0.4.0",
       "devDependencies": {
         "@absolutejs/agent-exchange": "0.8.0",
         "@absolutejs/changelog": "^0.10.3",
-        "@absolutejs/secure-messaging": "0.6.2",
+        "@absolutejs/secure-messaging": "0.8.0",
       },
       "peerDependencies": {
         "@absolutejs/agent-exchange": ">=0.8.0 <0.9",
-        "@absolutejs/secure-messaging": ">=0.5.1 <0.7",
+        "@absolutejs/secure-messaging": ">=0.8.0 <0.9",
       },
     },
     "secure-messaging-stores": {
       "name": "@absolutejs/agent-exchange-secure-messaging-stores",
-      "version": "0.2.1",
+      "version": "0.3.0",
       "devDependencies": {
         "@absolutejs/agent-exchange": "0.8.0",
         "@absolutejs/agent-exchange-secure-messaging": "workspace:*",
@@ -381,7 +381,7 @@
 
     "@absolutejs/reliability": ["@absolutejs/reliability@0.2.3", "", { "dependencies": { "@absolutejs/manifest": "^0.10.0", "typebox": "^1.4.8" }, "peerDependencies": { "@absolutejs/health": ">=0.6.0 <0.8.0" }, "optionalPeers": ["@absolutejs/health"] }, "sha512-jecp94uioEo16vKC90R0ibYujrWXVSOcy/6MqqVfPE1GhTie2WGUULYHyHqpblI+MlaxhoE+X4UtPVQsWL4wQA=="],
 
-    "@absolutejs/secure-messaging": ["@absolutejs/secure-messaging@0.6.2", "", { "dependencies": { "@absolutejs/e2ee": "0.8.1", "@absolutejs/manifest": "^0.10.0", "typebox": "^1.4.8" } }, "sha512-+QyPqIdwiYROiab7KZ64R5qMOpu/blmvFy5ZxGx0LD4aqtDyQ1m1Zitf+tBsgVUhG3bi9nnGagwU754Xe3ZATQ=="],
+    "@absolutejs/secure-messaging": ["@absolutejs/secure-messaging@0.8.0", "", { "dependencies": { "@absolutejs/e2ee": "0.8.1", "@absolutejs/manifest": "^0.10.0", "typebox": "^1.4.8" }, "peerDependencies": { "@absolutejs/health": ">=0.6.0 <0.8.0" }, "optionalPeers": ["@absolutejs/health"] }, "sha512-tnNaOeFCoRXZFAo0C4x5qwkbH5AeBsmHF1PxFhWVZJRV+GVNMXDX2e57v+D4eHn84k/eUL8KHHFh8wE7SmlI0Q=="],
 
     "@neondatabase/serverless": ["@neondatabase/serverless@1.0.0", "", { "dependencies": { "@types/node": "^22.10.2", "@types/pg": "^8.8.0" } }, "sha512-XWmEeWpBXIoksZSDN74kftfTnXFEGZ3iX8jbANWBc+ag6dsiQuvuR4LgB0WdCOKMb5AQgjqgufc0TgAsZubUYw=="],
 

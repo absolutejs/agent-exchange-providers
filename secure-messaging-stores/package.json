@@ -1,6 +1,6 @@
 {
   "name": "@absolutejs/agent-exchange-secure-messaging-stores",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "description": "Tenant-scoped atomic memory, Redis, and PostgreSQL receipt stores for Agent Exchange secure messaging.",
   "type": "module",
   "license": "Apache-2.0",
@@ -58,7 +58,7 @@
   },
   "peerDependencies": {
     "@absolutejs/agent-exchange": ">=0.8.0 <0.9",
-    "@absolutejs/agent-exchange-secure-messaging": ">=0.3.0 <0.4"
+    "@absolutejs/agent-exchange-secure-messaging": ">=0.4.0 <0.5"
   },
   "devDependencies": {
     "@absolutejs/agent-exchange": "0.8.0",

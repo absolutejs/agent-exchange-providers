@@ -140,6 +140,14 @@ describe("Agent Exchange secure-messaging provider", () => {
     let authorized = false;
     let openedEnvelope: Uint8Array | undefined;
     const recipientHandler = createAgentExchangeSecureMessagingHandler({
+      ledger: {
+        durable: true,
+        protected: true,
+        execute: async () => {
+          throw Error("unexpected dispatch");
+        },
+      },
+      authorize: async () => undefined,
       synthetic: true,
       authorizeReceipt: async () => request(),
       authorizeRequest: ({
@@ -169,6 +177,14 @@ describe("Agent Exchange secure-messaging provider", () => {
       },
     });
     const requesterHandler = createAgentExchangeSecureMessagingHandler({
+      ledger: {
+        durable: true,
+        protected: true,
+        execute: async () => {
+          throw Error("unexpected dispatch");
+        },
+      },
+      authorize: async () => undefined,
       synthetic: true,
       authorizeReceipt: async () => request(),
       authorizeRequest: () => {
@@ -202,8 +218,8 @@ describe("Agent Exchange secure-messaging provider", () => {
       sleep: async () => {
         if (drained) return;
         drained = true;
-        await messaging.drain(recipientDeviceId, recipientHandler);
-        await messaging.drain(requesterDeviceId, requesterHandler);
+        await messaging.drain(recipientDeviceId, recipientHandler.handle);
+        await messaging.drain(requesterDeviceId, requesterHandler.handle);
       },
     });
     const exchange = request();
@@ -228,6 +244,14 @@ describe("Agent Exchange secure-messaging provider", () => {
     const receipts = createMemoryAgentExchangeSecureMessagingReceiptStore();
     let received = false;
     const handler = createAgentExchangeSecureMessagingHandler({
+      ledger: {
+        durable: true,
+        protected: true,
+        execute: async () => {
+          throw Error("unexpected dispatch");
+        },
+      },
+      authorize: async () => undefined,
       synthetic: true,
       authorizeReceipt: async () => request(),
       authorizeRequest: () => undefined,
@@ -256,7 +280,7 @@ describe("Agent Exchange secure-messaging provider", () => {
     };
 
     await expect(
-      handler({
+      handler.handle({
         id: "exchange-1:request",
         message: {
           authenticatedContext: {
@@ -277,6 +301,14 @@ describe("Agent Exchange secure-messaging provider", () => {
   test("rejects a non-canonical base64url envelope", async () => {
     let received = false;
     const handler = createAgentExchangeSecureMessagingHandler({
+      ledger: {
+        durable: true,
+        protected: true,
+        execute: async () => {
+          throw Error("unexpected dispatch");
+        },
+      },
+      authorize: async () => undefined,
       synthetic: true,
       authorizeReceipt: async () => request(),
       authorizeRequest: () => undefined,
@@ -293,7 +325,7 @@ describe("Agent Exchange secure-messaging provider", () => {
     });
     const exchange = request();
     await expect(
-      handler({
+      handler.handle({
         id: "exchange-1:request",
         message: {
           authenticatedContext: {
@@ -333,6 +365,14 @@ describe("Agent Exchange secure-messaging provider", () => {
     expect(await save(receipt(), now + 59_999)).toBe("conflict");
 
     const handler = createAgentExchangeSecureMessagingHandler({
+      ledger: {
+        durable: true,
+        protected: true,
+        execute: async () => {
+          throw Error("unexpected dispatch");
+        },
+      },
+      authorize: async () => undefined,
       synthetic: true,
       authorizeReceipt: async () => request(),
       authorizeRequest: () => undefined,
@@ -343,7 +383,7 @@ describe("Agent Exchange secure-messaging provider", () => {
       receiver: { receive: async () => receipt() },
     });
     await expect(
-      handler({
+      handler.handle({
         id: "smuggled",
         message: {
           authenticatedContext: {
@@ -403,6 +443,14 @@ describe("Agent Exchange secure-messaging provider", () => {
 test("refuses changed request digests, wrong devices and legacy receipts before persistence", async () => {
   const receipts = createMemoryAgentExchangeSecureMessagingReceiptStore();
   const handler = createAgentExchangeSecureMessagingHandler({
+    ledger: {
+      durable: true,
+      protected: true,
+      execute: async () => {
+        throw Error("unexpected dispatch");
+      },
+    },
+    authorize: async () => undefined,
     synthetic: true,
     authorizeReceipt: async () => request(),
     authorizeRequest: () => undefined,
@@ -419,7 +467,7 @@ test("refuses changed request digests, wrong devices and legacy receipts before 
     { receipt: { ...receipt(), requestDigest: "a".repeat(64) } },
   ]) {
     await expect(
-      handler({
+      handler.handle({
         id: "bad",
         message: {
           authenticatedContext: {
@@ -448,4 +496,10 @@ test("refuses changed request digests, wrong devices and legacy receipts before 
       await receipts.get({ exchangeId: "exchange-1", now }),
     ).toBeUndefined();
   }
+});
+
+test("rejects missing authorization before constructing a write handler", () => {
+  expect(() => createAgentExchangeSecureMessagingHandler({} as never)).toThrow(
+    "Protected write authorization required",
+  );
 });
