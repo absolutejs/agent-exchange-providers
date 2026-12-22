@@ -5,6 +5,24 @@
 		{
 			"changes": [
 				{
+					"kind": "changed",
+					"summary": "Requires @absolutejs/agent-exchange >=0.6.5"
+				},
+				{
+					"kind": "fixed",
+					"summary": "The standing-mandate approval provider records itself under agent_exchange_approval (nothing else wrapped it); credential store calls are recorded as the store's, a counter that went backwards (a possibly cloned passkey) and an adapter answering for another challenge are recorded instead of passing as refusals",
+					"symbols": [
+						"createWebAuthnAgentExchangeMandateApprovalProvider",
+						"createWebAuthnAgentExchangeApprovalProvider"
+					]
+				}
+			],
+			"date": "2026-12-22",
+			"version": "0.7.0"
+		},
+		{
+			"changes": [
+				{
 					"kind": "fixed",
 					"summary": "Allow Auth 0.113 in the WebAuthn approval adapter and its manifest alongside 0.111 and 0.112."
 				}

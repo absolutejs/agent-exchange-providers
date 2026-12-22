@@ -41,3 +41,12 @@ session before using the mandate approval provider.
 
 Version 0.5.0 requires Auth 0.89.x, whose credential stores prevent owner/key
 replacement and counter rollback and provide durable one-use challenge stores.
+
+## Health
+
+Both providers record into `agent_exchange_approval`. The exchange provider is
+recorded by the sender; the standing-mandate provider records itself (as
+`mandate.begin` and `mandate.verify`). Credential store calls are recorded as
+`credential-store.*`. A person cancelling or failing a passkey is an answer. A
+counter that went backwards (a passkey that may have been cloned) and an
+adapter answering for another challenge are recorded.

@@ -128,6 +128,18 @@ describe("OAuth health", () => {
     });
   });
 
+  test("refused DPoP proofs fail at once: a lost key leaves every bound token unusable", async () => {
+    await expect(
+      redeem(async () =>
+        Response.json({ error: "invalid_dpop_proof" }, { status: 400 }),
+      ),
+    ).rejects.toThrow();
+    expect(await check()).toMatchObject({
+      message: "The OAuth handoff failed: it refuses the app's credentials",
+      status: "fail",
+    });
+  });
+
   test("one stale code is quiet", async () => {
     await expect(
       redeem(async () =>

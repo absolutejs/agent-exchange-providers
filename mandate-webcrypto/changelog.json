@@ -5,6 +5,24 @@
 		{
 			"changes": [
 				{
+					"kind": "changed",
+					"summary": "A key resolver may return undefined for an unknown key ID (an answer); a thrown resolver is recorded as verifier.keys under agent_exchange_mandates, and a resolver handing out keys that can't verify ES256 fails at once",
+					"symbols": [
+						"createWebCryptoMandateJwsVerifier",
+						"AgentExchangeMandatePublicKeyResolver"
+					]
+				},
+				{
+					"kind": "changed",
+					"summary": "Requires @absolutejs/agent-exchange >=0.6.5"
+				}
+			],
+			"date": "2026-12-22",
+			"version": "0.3.0"
+		},
+		{
+			"changes": [
+				{
 					"kind": "added",
 					"summary": "Expose a contract 2 package manifest for discovery by developers, agent catalogs and Doctor."
 				}

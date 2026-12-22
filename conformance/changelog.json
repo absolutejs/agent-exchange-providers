@@ -5,6 +5,20 @@
 		{
 			"changes": [
 				{
+					"kind": "fixed",
+					"summary": "A target that can't be reached or times out gives inconclusive findings; details never echo a message from outside the suite (a custom fetch could put a header in one)",
+					"symbols": [
+						"evaluateAgentExchangeA2aConformance",
+						"AgentExchangeA2aConformanceFinding"
+					]
+				}
+			],
+			"date": "2026-12-22",
+			"version": "0.4.1"
+		},
+		{
+			"changes": [
+				{
 					"kind": "added",
 					"summary": "Produce redacted Doctor evidence with the OAuth descriptor and sandbox A2A evaluators.",
 					"symbols": [

@@ -5,6 +5,23 @@
 		{
 			"changes": [
 				{
+					"kind": "changed",
+					"summary": "Requires @absolutejs/agent-exchange >=0.6.5; admits agent-exchange-broker 0.4"
+				},
+				{
+					"kind": "fixed",
+					"summary": "The stores record themselves (store, replay, broker) so an app calling them directly is tracked, once; a caller's invalid input isn't counted; failing a claim that isn't there is recorded as a conflict",
+					"symbols": [
+						"createPostgresAgentExchangeStores"
+					]
+				}
+			],
+			"date": "2026-12-22",
+			"version": "0.2.0"
+		},
+		{
+			"changes": [
+				{
 					"kind": "added",
 					"summary": "Expose a contract 2 package manifest for discovery by developers, agent catalogs and Doctor."
 				}

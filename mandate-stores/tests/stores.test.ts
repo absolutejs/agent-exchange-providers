@@ -75,3 +75,12 @@ test("Redis store hashes identifiers and delegates transitions to Lua", async ()
   expect(calls[0]?.keys[0]).not.toContain("mandate-1");
   expect(calls[1]?.arguments_[1]).not.toBe("exchange-1");
 });
+
+test("an answer no version of the script returns says invalid", async () => {
+  const store = createRedisAgentExchangeMandateStore({
+    client: { eval: async () => "maybe" },
+  });
+  await expect(
+    store.consume({ exchangeId: "exchange-1", mandateId: "mandate-1", now: 1 }),
+  ).rejects.toMatchObject({ agentExchangeFailure: "invalid" });
+});

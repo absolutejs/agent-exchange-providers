@@ -5,6 +5,10 @@ import type {
   AgentExchangeReplayStore,
 } from "@absolutejs/agent-exchange";
 import type { TokenConfinedBrokerStore } from "@absolutejs/agent-exchange-broker";
+import {
+  recordAgentExchangeProblem,
+  watchAgentExchangeCalls,
+} from "@absolutejs/agent-exchange/health";
 export type AgentExchangeSqlClient = {
   readonly query: <Row = Record<string, unknown>>(
     sql: string,
@@ -32,9 +36,16 @@ CREATE TABLE IF NOT EXISTS absolute_agent_exchange_broker_claims (
  PRIMARY KEY(tenant_id,exchange_id)
 );
 `.trim();
+/* The caller handed the store something it must refuse: the caller's
+ * mistake, not the database's, so health doesn't count it. */
+const INPUT_ERROR = "AgentExchangeInputError";
+const invalidInput = (message: string) =>
+  Object.assign(Error(message), { name: INPUT_ERROR });
+const callerMistake = (error: unknown) =>
+  error instanceof Error && error.name === INPUT_ERROR;
 const identifier = (value: string) => {
   if (typeof value !== "string" || !value.trim() || value.length > 512)
-    throw Error("Invalid Agent Exchange identifier");
+    throw invalidInput("Invalid Agent Exchange identifier");
   return value;
 };
 // Select contract fields explicitly. Extra runtime fields (tokens, ciphertext,
@@ -96,7 +107,11 @@ export const createPostgresAgentExchangeStores = ({
   identifier(tenantId);
   const one = async <T>(sql: string, parameters: readonly unknown[]) =>
     (await client.query<{ data: T }>(sql, parameters)).rows[0]?.data;
-  return {
+  const stores: {
+    store: AgentExchangeStore;
+    replay: AgentExchangeReplayStore;
+    broker: TokenConfinedBrokerStore;
+  } = {
     store: {
       get: (id) =>
         one<AgentExchangeRequest>(
@@ -123,7 +138,7 @@ export const createPostgresAgentExchangeStores = ({
           request.maximumUses !== 1 ||
           data.processingMode !== "tool-confined"
         )
-          throw Error("Invalid Agent Exchange request");
+          throw invalidInput("Invalid Agent Exchange request");
         return (
           (
             await client.query(
@@ -147,7 +162,7 @@ export const createPostgresAgentExchangeStores = ({
           receipt.processingMode !== "tool-confined" ||
           !Number.isSafeInteger(receipt.completedAt)
         )
-          throw Error("Invalid Agent Exchange receipt");
+          throw invalidInput("Invalid Agent Exchange receipt");
         const data = {
           assurance: {
             approval: receipt.assurance.approval,
@@ -239,11 +254,14 @@ export const createPostgresAgentExchangeStores = ({
           )
         ).rowCount === 1,
       fail: async (input) => {
-        if (input.tenantId === tenantId)
-          await client.query(
-            "UPDATE absolute_agent_exchange_broker_claims SET state='failed' WHERE tenant_id=$1 AND exchange_id=$2 AND state='claimed'",
-            [tenantId, identifier(input.exchangeId)],
-          );
+        if (input.tenantId !== tenantId) return;
+        const updated = await client.query(
+          "UPDATE absolute_agent_exchange_broker_claims SET state='failed' WHERE tenant_id=$1 AND exchange_id=$2 AND state='claimed'",
+          [tenantId, identifier(input.exchangeId)],
+        );
+        // No claim to fail: it was never made, already settled, or revoked.
+        if (updated.rowCount !== 1)
+          recordAgentExchangeProblem("broker", "store.fail", "conflict");
       },
       revoke: async (input) =>
         input.tenantId === tenantId &&
@@ -254,5 +272,20 @@ export const createPostgresAgentExchangeStores = ({
           )
         ).rowCount === 1,
     },
+  };
+  // The same series and markers the sender, receiver and broker use, so an
+  // app that calls these stores directly is recorded too, and each call
+  // only once.
+  return {
+    broker: watchAgentExchangeCalls("broker", stores.broker, {
+      prefix: "store.",
+      skip: callerMistake,
+    }),
+    replay: watchAgentExchangeCalls("replay", stores.replay, {
+      skip: callerMistake,
+    }),
+    store: watchAgentExchangeCalls("store", stores.store, {
+      skip: callerMistake,
+    }),
   };
 };

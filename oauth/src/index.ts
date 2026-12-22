@@ -68,8 +68,15 @@ export type OAuthFetch = (
 ) => Promise<Response>;
 
 /* OAuth errors that mean the provider refuses this client, whatever the
- * status (RFC 6749 allows 400 for invalid_client). */
-const REFUSED_CLIENT = new Set(["invalid_client", "unauthorized_client"]);
+ * status (RFC 6749 allows 400 for invalid_client). invalid_dpop_proof means
+ * the proofs themselves are refused: a DPoP key that changed (an in-memory key
+ * lost on restart leaves every bound refresh token unusable) or a clock that's
+ * off. Either way every call fails until someone fixes it. */
+const REFUSED_CLIENT = new Set([
+  "invalid_client",
+  "invalid_dpop_proof",
+  "unauthorized_client",
+]);
 
 /** One call to the provider's endpoint, recorded for agent_exchange_oauth:
  *  a thrown error by its kind, an unaccepted answer by its status, or by the

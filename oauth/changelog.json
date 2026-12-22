@@ -5,6 +5,19 @@
 		{
 			"changes": [
 				{
+					"kind": "fixed",
+					"summary": "invalid_dpop_proof counts as refused credentials: a DPoP key lost on restart leaves every bound token unusable, so agent_exchange_oauth fails at once",
+					"symbols": [
+						"createHardenedOAuthAuthorizationClient"
+					]
+				}
+			],
+			"date": "2026-12-22",
+			"version": "0.4.1"
+		},
+		{
+			"changes": [
+				{
 					"kind": "added",
 					"summary": "Health tracking: the client records the PAR and token endpoints, the session store and the DPoP signer for agent_exchange_oauth. A DPoP nonce challenge is not a failure; invalid_client or unauthorized_client is recorded as refused credentials whatever the status"
 				},

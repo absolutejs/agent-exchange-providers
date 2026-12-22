@@ -8,6 +8,12 @@ import {
   type AgentExchangeTransport,
   type SignedAgentExchangeStandingMandate,
 } from "@absolutejs/agent-exchange";
+import {
+  agentExchangeFailure,
+  recordAgentExchangeCall,
+  recordAgentExchangeProblem,
+  watchAgentExchangeCalls,
+} from "@absolutejs/agent-exchange/health";
 import type {
   SecureMessagingApplicationHandler,
   SecureMessagingClient,
@@ -23,6 +29,7 @@ const DEFAULT_MAXIMUM_ENVELOPE_BYTES = 1_048_576;
 const DEFAULT_MAXIMUM_JWS_BYTES = 65_536;
 const DEFAULT_MAXIMUM_TTL_MS = 300_000;
 const DEFAULT_OUTER_EXPIRY_SKEW_MS = 5_000;
+const DEFAULT_SEND_TIMEOUT_MS = 30_000;
 const DEFAULT_POLL_INTERVAL_MS = 250;
 const MAXIMUM_IDENTIFIER_BYTES = 512;
 const encoder = new TextEncoder();
@@ -73,6 +80,9 @@ export type AgentExchangeSecureMessagingTransportOptions = {
     | Promise<SignedAgentExchangeStandingMandate | undefined>
     | SignedAgentExchangeStandingMandate
     | undefined;
+  /** How long one send may take before it counts as timed out. Default
+   *  30 s, and never past the exchange's own expiry. */
+  readonly sendTimeoutMs?: number;
   readonly sleep?: (milliseconds: number) => Promise<void>;
 };
 
@@ -485,10 +495,49 @@ export const createMemoryAgentExchangeSecureMessagingReceiptStore =
     });
   };
 
+/** Reject with a TimeoutError once `milliseconds` pass. */
+const withinTime = async <Result>(
+  work: Promise<Result>,
+  milliseconds: number,
+): Promise<Result> => {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<never>((_, reject) => {
+    timer = setTimeout(
+      () =>
+        reject(
+          agentExchangeFailure("timeout", "Secure-messaging send timed out", {
+            name: "TimeoutError",
+          }),
+        ),
+      milliseconds,
+    );
+  });
+  try {
+    return await Promise.race([work, late]);
+  } finally {
+    clearTimeout(timer);
+  }
+};
+
+/** A receipt or route that can't belong to this exchange. */
+const mismatched = () =>
+  new AgentExchangeError("transport_failed", {
+    cause: agentExchangeFailure("invalid"),
+  });
+
 export const createAgentExchangeSecureMessagingTransport = (
   options: AgentExchangeSecureMessagingTransportOptions,
 ): AgentExchangeTransport => {
   const now = options.now ?? Date.now;
+  // The receipt store, route resolution and sends are judged under
+  // agent_exchange_messaging; the delivery as a whole stays under delivery.
+  const receipts = watchAgentExchangeCalls("messaging", options.receipts, {
+    prefix: "receipts.",
+  });
+  const sendTimeoutMs = positiveLimit(
+    options.sendTimeoutMs ?? DEFAULT_SEND_TIMEOUT_MS,
+    "Send timeout",
+  );
   const sleep =
     options.sleep ??
     ((milliseconds: number) =>
@@ -517,7 +566,7 @@ export const createAgentExchangeSecureMessagingTransport = (
       const recipientDeviceId = request.recipient.deviceId;
       if (!requesterDeviceId || !recipientDeviceId)
         throw new AgentExchangeError("transport_failed");
-      const existing = await options.receipts.get({
+      const existing = await receipts.get({
         exchangeId: request.exchangeId,
         now: now(),
       });
@@ -526,19 +575,26 @@ export const createAgentExchangeSecureMessagingTransport = (
           existing.expiresAt !== request.expiresAt ||
           !validReceiptFor(existing.receipt, request)
         )
-          throw new AgentExchangeError("transport_failed");
+          throw mismatched();
         return existing.receipt;
       }
       const currentTime = now();
       const ttlMs = request.expiresAt - currentTime;
       if (ttlMs < 1 || ttlMs > maximumTtlMs)
         throw new AgentExchangeError("transport_failed");
-      const route = await options.resolveRoute(request);
+      const route = await recordAgentExchangeCall(
+        "messaging",
+        "resolveRoute",
+        () => options.resolveRoute(request),
+        (resolved) =>
+          resolved.recipientDeviceId === recipientDeviceId &&
+          resolved.conversationId.length > 0,
+      );
       if (
         route.recipientDeviceId !== recipientDeviceId ||
         route.conversationId.length === 0
       )
-        throw new AgentExchangeError("transport_failed");
+        throw mismatched();
       const signedMandate = await options.resolveSignedMandate?.(request);
       if (
         (request.assurance.approval === "standing-mandate") !==
@@ -551,19 +607,26 @@ export const createAgentExchangeSecureMessagingTransport = (
         throw new AgentExchangeError("transport_failed");
       const plaintext = encodeRequest(delivery, signedMandate);
       try {
-        await options.client.send({
-          conversationId: route.conversationId,
-          id: `${request.exchangeId}:request`,
-          plaintext,
-          purpose: AGENT_EXCHANGE_SECURE_MESSAGING_REQUEST_PURPOSE,
-          recipientDeviceId,
-          ttlMs,
-        });
+        await recordAgentExchangeCall("messaging", "send", () =>
+          withinTime(
+            Promise.resolve(
+              options.client.send({
+                conversationId: route.conversationId,
+                id: `${request.exchangeId}:request`,
+                plaintext,
+                purpose: AGENT_EXCHANGE_SECURE_MESSAGING_REQUEST_PURPOSE,
+                recipientDeviceId,
+                ttlMs,
+              }),
+            ),
+            Math.min(sendTimeoutMs, Math.max(1, request.expiresAt - now())),
+          ),
+        );
       } finally {
         plaintext.fill(0);
       }
       while (now() < request.expiresAt) {
-        const receipt = await options.receipts.get({
+        const receipt = await receipts.get({
           exchangeId: request.exchangeId,
           now: now(),
         });
@@ -572,12 +635,17 @@ export const createAgentExchangeSecureMessagingTransport = (
             receipt.expiresAt !== request.expiresAt ||
             !validReceiptFor(receipt.receipt, request)
           )
-            throw new AgentExchangeError("transport_failed");
+            throw mismatched();
           return receipt.receipt;
         }
         await sleep(Math.min(pollIntervalMs, request.expiresAt - now()));
       }
-      throw new AgentExchangeError("transport_failed");
+      // Sent, but no receipt came back before the exchange expired.
+      throw new AgentExchangeError("transport_failed", {
+        cause: agentExchangeFailure("timeout", "No receipt before expiry", {
+          name: "TimeoutError",
+        }),
+      });
     },
   });
 };
@@ -603,6 +671,9 @@ export const createAgentExchangeSecureMessagingHandler = (
     "Maximum outer expiry skew",
   );
   boundedString(options.localDeviceId, MAXIMUM_IDENTIFIER_BYTES);
+  const receipts = watchAgentExchangeCalls("messaging", options.receipts, {
+    prefix: "receipts.",
+  });
 
   return async ({ message }) => {
     const wire = parseWireMessage(message.plaintext, {
@@ -620,13 +691,16 @@ export const createAgentExchangeSecureMessagingHandler = (
         wire.requesterDeviceId !== options.localDeviceId
       )
         throw new Error("Agent Exchange secure-messaging receipt was rejected");
-      const saved = await options.receipts.save({
+      const saved = await receipts.save({
         expiresAt: wire.expiresAt,
         now: now(),
         receipt: wire.receipt,
       });
-      if (saved === "conflict")
+      if (saved === "conflict") {
+        // A second, different receipt for one exchange.
+        recordAgentExchangeProblem("messaging", "receipts.save", "conflict");
         throw new Error("Agent Exchange secure-messaging receipt conflicted");
+      }
       return [];
     }
 
