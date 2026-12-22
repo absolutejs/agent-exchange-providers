@@ -1,6 +1,6 @@
 {
   "name": "@absolutejs/agent-exchange-google",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "description": "Capability-declared BYO Google Gmail OAuth adapter for Agent Exchange.",
   "type": "module",
   "license": "Apache-2.0",
@@ -50,10 +50,11 @@
     "test": "bun test tests/",
     "typecheck": "tsc --noEmit",
     "check:package": "bun run format:check && bun run typecheck && bun run test && bun run build && absolute-changelog check",
-    "prepublishOnly": "bun run check:package"
+    "prepublishOnly": "bun run check:package",
+    "prebuild": "bun run --cwd ../conformance build"
   },
   "dependencies": {
-    "@absolutejs/agent-exchange-provider-conformance": "0.3.2"
+    "@absolutejs/agent-exchange-provider-conformance": "0.4.4"
   },
   "devDependencies": {
     "@absolutejs/changelog": "^0.10.3",

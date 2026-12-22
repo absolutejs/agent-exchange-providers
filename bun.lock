@@ -116,9 +116,9 @@
     },
     "google": {
       "name": "@absolutejs/agent-exchange-google",
-      "version": "0.2.2",
+      "version": "0.2.3",
       "dependencies": {
-        "@absolutejs/agent-exchange-provider-conformance": "0.3.2",
+        "@absolutejs/agent-exchange-provider-conformance": "0.4.4",
       },
       "devDependencies": {
         "@absolutejs/changelog": "^0.10.3",
@@ -183,9 +183,9 @@
     },
     "microsoft": {
       "name": "@absolutejs/agent-exchange-microsoft",
-      "version": "0.2.2",
+      "version": "0.2.3",
       "dependencies": {
-        "@absolutejs/agent-exchange-provider-conformance": "0.3.2",
+        "@absolutejs/agent-exchange-provider-conformance": "0.4.4",
       },
       "devDependencies": {
         "@absolutejs/changelog": "^0.10.3",
@@ -221,9 +221,9 @@
     },
     "oauth-webcrypto": {
       "name": "@absolutejs/agent-exchange-oauth-webcrypto",
-      "version": "0.2.5",
+      "version": "0.2.6",
       "dependencies": {
-        "@absolutejs/agent-exchange-provider-conformance": "0.3.2",
+        "@absolutejs/agent-exchange-provider-conformance": "0.4.4",
       },
       "devDependencies": {
         "@absolutejs/agent-exchange-oauth": "workspace:*",
