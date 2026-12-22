@@ -71,7 +71,29 @@ const fixture = (
   } = {},
 ) => {
   const prepared = new Map<string, AgentExchangeRequest>();
+  // Synthetic ledger confined to this one sandbox and verified caller.
+  const results = new Map<string, Promise<unknown>>();
+  const scope = { tenantId: "sandbox", callerId: "requester-user" };
   const handler = createAgentExchangeA2aHandler({
+    authorizeWrite: async ({ method }) => ({
+      approval: {
+        tenant: scope.tenantId,
+        account: scope.callerId,
+        authorizationId: method,
+        businessKey: method,
+        expiresAt: Date.now() + 60000,
+      },
+      ledger: {
+        durable: true,
+        async execute({ fingerprint }, run) {
+          const saved = results.get(fingerprint);
+          if (saved) return saved;
+          const result = run(fingerprint);
+          results.set(fingerprint, result);
+          return result;
+        },
+      },
+    }),
     agentCard: {
       capabilities: {},
       defaultInputModes: ["application/json"],
@@ -97,6 +119,7 @@ const fixture = (
     authorize: (request) =>
       request.headers.get("authorization") === A2A_TOKEN
         ? {
+            ...scope,
             actor: {
               agentId: "requester-agent",
               scopes: ["agent-exchange:request"],

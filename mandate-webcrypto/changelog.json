@@ -5,6 +5,16 @@
 		{
 			"changes": [
 				{
+					"kind": "fixed",
+					"summary": "Test compatibility with Agent Exchange 0.7 and the Agency 0.9 stack."
+				}
+			],
+			"date": "2026-12-22",
+			"version": "0.3.1"
+		},
+		{
+			"changes": [
+				{
 					"kind": "changed",
 					"summary": "A key resolver may return undefined for an unknown key ID (an answer); a thrown resolver is recorded as verifier.keys under agent_exchange_mandates, and a resolver handing out keys that can't verify ES256 fails at once",
 					"symbols": [

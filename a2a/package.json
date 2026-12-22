@@ -1,6 +1,6 @@
 {
   "name": "@absolutejs/agent-exchange-a2a",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "Negotiated, authenticated A2A client and server adapters for model-blind AbsoluteJS Agent Exchange.",
   "type": "module",
   "license": "Apache-2.0",
@@ -53,12 +53,12 @@
     "prepublishOnly": "bun run check:package"
   },
   "peerDependencies": {
-    "@absolutejs/a2a": ">=0.5.0 <0.6",
-    "@absolutejs/agent-exchange": ">=0.5.0 <0.7"
+    "@absolutejs/a2a": ">=0.5.0 <0.7",
+    "@absolutejs/agent-exchange": ">=0.5.0 <0.8"
   },
   "devDependencies": {
-    "@absolutejs/a2a": "0.5.0",
-    "@absolutejs/agent-exchange": "0.6.0",
+    "@absolutejs/a2a": "0.6.0",
+    "@absolutejs/agent-exchange": "0.7.0",
     "@absolutejs/changelog": "^0.10.3"
   },
   "absolutejs": {
