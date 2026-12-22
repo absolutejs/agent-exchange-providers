@@ -72,10 +72,53 @@ const card = (): A2aAgentCard => ({
   version: "0.1.0",
 });
 
+const scope = { tenantId: "tenant", callerId: "caller" };
+const grant = () => {
+  const cache = new Map<
+    string,
+    { fingerprint: string; result: Promise<unknown> }
+  >();
+  const authorize: NonNullable<
+    import("@absolutejs/a2a").A2aExecutionPolicy<unknown>["authorizeWrite"]
+  > = async (op) => ({
+    approval: {
+      tenant: scope.tenantId,
+      account: scope.callerId,
+      businessKey: op.method,
+      authorizationId: op.method,
+      expiresAt: Date.now() + 60000,
+    },
+    ledger: {
+      durable: true,
+      async execute({ name, fingerprint }, run) {
+        expect(fingerprint).not.toContain("private-challenge");
+        const saved = cache.get(name);
+        if (saved) {
+          if (saved.fingerprint !== fingerprint) throw Error("Conflict");
+          return saved.result;
+        }
+        const result = run("key-" + name);
+        cache.set(name, { fingerprint, result });
+        return result;
+      },
+    },
+  });
+  return authorize;
+};
+const policy = (prepare = false) => ({
+  scope,
+  allowedOrigins: ["https://recipient.example"],
+  authorizeWrite: grant(),
+  authorizePreparation: grant(),
+  preparationEndpoint: prepare
+    ? "https://recipient.example/a2a/prepare"
+    : undefined,
+});
 const harness = (options: { preparation?: boolean; tamper?: boolean } = {}) => {
   const observedBodies: string[] = [];
   const observedPreparationHeaders: Headers[] = [];
   const handler = createAgentExchangeA2aHandler({
+    authorizeWrite: grant(),
     agentCard: card(),
     authorize: (incoming) =>
       incoming.headers.get("authorization") === "Bearer delegated-agent"
@@ -85,6 +128,7 @@ const harness = (options: { preparation?: boolean; tamper?: boolean } = {}) => {
               scopes: ["agent-exchange:email:request"],
               userId: "requester-user",
             },
+            ...scope,
             authorizationKey: "requester-user:oauth-delegation-1",
             caller: {
               agentId: "requester-agent",
@@ -156,6 +200,7 @@ describe("Agent Exchange A2A adapter", () => {
   test("negotiates discovery and returns only a redacted receipt", async () => {
     const { localFetch, observedBodies } = harness();
     const client = await connectAgentExchangeA2a({
+      ...policy(),
       fetch: localFetch,
       headers: { authorization: "Bearer delegated-agent" },
       origin: "https://recipient.example",
@@ -180,15 +225,17 @@ describe("Agent Exchange A2A adapter", () => {
   });
 
   test("requires both advertised and request-activated extension support", async () => {
-    expect(() => createAgentExchangeA2aClient({ agentCard: card() })).toThrow(
-      "does not advertise",
-    );
+    expect(() =>
+      createAgentExchangeA2aClient({ ...policy(), agentCard: card() }),
+    ).toThrow("does not advertise");
 
     const { localFetch } = harness();
     const discovered = await (
       await localFetch("https://recipient.example/.well-known/agent-card.json")
     ).json();
     const unnegotiated = createA2aClient({
+      ...policy(),
+      execution: { classify: () => "side-effect", authorizeWrite: grant() },
       agentCard: discovered as A2aAgentCard,
       fetch: localFetch,
       headers: { authorization: "Bearer delegated-agent" },
@@ -208,6 +255,7 @@ describe("Agent Exchange A2A adapter", () => {
   test("rejects unauthenticated callers before execution", async () => {
     const { localFetch } = harness();
     const client = await connectAgentExchangeA2a({
+      ...policy(),
       fetch: localFetch,
       origin: "https://recipient.example",
     });
@@ -219,6 +267,7 @@ describe("Agent Exchange A2A adapter", () => {
       preparation: true,
     });
     const client = await connectAgentExchangeA2a({
+      ...policy(true),
       fetch: localFetch,
       headers: { authorization: "Bearer delegated-agent" },
       origin: "https://recipient.example",
@@ -229,6 +278,11 @@ describe("Agent Exchange A2A adapter", () => {
       exchangeId: "exchange-1",
       status: "submitted",
     });
+    await client.send(request());
+    await expect(client.send({ ...request(), nonce: "other" })).rejects.toThrow(
+      "Conflict",
+    );
+    expect(observedPreparationHeaders[0]?.has("idempotency-key")).toBe(true);
     expect(observedPreparationHeaders).toHaveLength(1);
     expect(observedPreparationHeaders[0]?.get("authorization")).toBe(
       "Bearer preparation-agent",
@@ -244,6 +298,7 @@ describe("Agent Exchange A2A adapter", () => {
       tamper: true,
     });
     const client = await connectAgentExchangeA2a({
+      ...policy(true),
       fetch: localFetch,
       headers: { authorization: "Bearer delegated-agent" },
       origin: "https://recipient.example",
@@ -258,6 +313,7 @@ describe("Agent Exchange A2A adapter", () => {
   test("a refused preparation carries its status for health tracking", async () => {
     const { localFetch } = harness({ preparation: true });
     const client = await connectAgentExchangeA2a({
+      ...policy(true),
       fetch: async (input, init) =>
         new Request(input, init).url.endsWith("/a2a/prepare")
           ? new Response(null, { status: 401 })
@@ -274,4 +330,61 @@ describe("Agent Exchange A2A adapter", () => {
       status: 401,
     });
   });
+});
+
+test("requires independent approval of the advertised preparation endpoint and grant", async () => {
+  const { localFetch, observedPreparationHeaders, observedBodies } = harness({
+    preparation: true,
+  });
+  for (const config of [
+    policy(),
+    { ...policy(true), authorizePreparation: undefined },
+    { ...policy(true), allowedOrigins: [] },
+  ]) {
+    await expect(
+      connectAgentExchangeA2a({
+        ...config,
+        fetch: localFetch,
+        origin: "https://recipient.example",
+      }),
+    ).rejects.toThrow();
+  }
+  expect(observedPreparationHeaders).toHaveLength(0);
+  expect(observedBodies).toHaveLength(0);
+});
+test("cancels an oversized preparation before delivery", async () => {
+  const { localFetch, observedBodies } = harness({ preparation: true });
+  let canceled = false,
+    reads = 0;
+  const client = await connectAgentExchangeA2a({
+    ...policy(true),
+    origin: "https://recipient.example",
+    fetch: async (input, init) =>
+      new Request(input, init).url.endsWith("/a2a/prepare")
+        ? new Response(
+            new ReadableStream<Uint8Array>({
+              pull(controller) {
+                reads++;
+                controller.enqueue(new Uint8Array(32768));
+                if (reads === 12) controller.close();
+              },
+              cancel() {
+                canceled = true;
+              },
+            }),
+            {
+              headers: {
+                "content-type":
+                  "application/vnd.absolutejs.agent-exchange-preparation+json",
+              },
+            },
+          )
+        : localFetch(input, init),
+  });
+  await expect(client.send(request())).rejects.toThrow(
+    "preparation was rejected",
+  );
+  expect(canceled).toBe(true);
+  expect(reads).toBeLessThan(12);
+  expect(observedBodies).toHaveLength(0);
 });

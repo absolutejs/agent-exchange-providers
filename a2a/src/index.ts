@@ -3,6 +3,9 @@ import {
   createA2aHandler,
   discoverA2aAgent,
   type A2aAgentCard,
+  type A2aExecutionPolicy,
+  type A2aScope,
+  type A2aServerConfig,
   type A2aAuthResult,
   type A2aFetch,
   type A2aRequestContext,
@@ -42,6 +45,9 @@ export type AgentExchangeA2aReceipt = {
 };
 
 export type AgentExchangeA2aExecutionContext<Caller> = {
+  readonly scope: A2aScope;
+  readonly signal: AbortSignal;
+  readonly idempotencyKey: string;
   readonly caller: Caller;
   readonly reference: A2aAgentExchangeReference;
   readonly request: Request;
@@ -49,6 +55,10 @@ export type AgentExchangeA2aExecutionContext<Caller> = {
 
 export type AgentExchangeA2aServerOptions<Caller> = {
   readonly agentCard: A2aAgentCard;
+  readonly agency?: A2aServerConfig<Caller>["agency"];
+  readonly authorizeWrite: NonNullable<
+    A2aExecutionPolicy<A2aRequestContext<Caller>>["authorizeWrite"]
+  >;
   readonly authorize: (
     request: Request,
   ) => Promise<A2aAuthResult<Caller>> | A2aAuthResult<Caller>;
@@ -68,7 +78,16 @@ export type AgentExchangeA2aClient = {
   ) => Promise<AgentExchangeA2aReceipt>;
 };
 
+type Grant = NonNullable<A2aExecutionPolicy["authorizeWrite"]>;
+type ClientPolicy = {
+  readonly scope: A2aScope;
+  readonly allowedOrigins: readonly string[];
+  readonly authorizeWrite: Grant;
+  readonly authorizePreparation?: Grant;
+  readonly preparationEndpoint?: string;
+};
 export type AgentExchangeA2aPreparationContext = {
+  readonly idempotencyKey: string;
   readonly agentCard: A2aAgentCard;
   readonly reference: A2aAgentExchangeReference;
 };
@@ -247,14 +266,24 @@ const preparationEndpoint = (card: A2aAgentCard) => {
   return endpoint;
 };
 
+class PreparationFailure extends Error {}
 const responseBody = async (response: Response, maximumBytes: number) => {
-  const body = await response.arrayBuffer();
-  if (body.byteLength > maximumBytes)
-    throw new Error("Agent Exchange A2A preparation response was rejected");
+  const reader = response.body?.getReader();
+  if (!reader) throw Error();
+  const decoder = new TextDecoder("utf8", { fatal: true });
+  let remaining = Math.min(maximumBytes, 65536),
+    text = "";
   try {
-    return JSON.parse(new TextDecoder().decode(body)) as unknown;
-  } catch {
-    throw new Error("Agent Exchange A2A preparation response was rejected");
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) return JSON.parse(text + decoder.decode()) as unknown;
+      remaining -= value.byteLength;
+      if (remaining < 0) throw Error();
+      text += decoder.decode(value, { stream: true });
+    }
+  } finally {
+    void reader.cancel().catch(() => {});
+    reader.releaseLock();
   }
 };
 
@@ -369,13 +398,22 @@ export const createAgentExchangeA2aHandler = <Caller>(
   });
   return createA2aHandler({
     agentCard: card,
+    agency: options.agency,
+    execution: {
+      classify: () => "side-effect",
+      authorizeWrite: options.authorizeWrite,
+    },
     authorize: options.authorize,
     maxRequestBytes: options.maxRequestBytes,
     path: options.path,
     sendMessage: async ({ message }, context: A2aRequestContext<Caller>) => {
       const reference = parseA2aAgentExchangeReference(message);
+      if (!context.idempotencyKey) throw Error("Missing execution grant");
       const receipt = parseReceipt(
         await options.execute({
+          scope: { tenantId: context.tenantId, callerId: context.callerId },
+          signal: context.signal,
+          idempotencyKey: context.idempotencyKey,
           caller: context.caller,
           reference,
           request: context.request,
@@ -387,18 +425,43 @@ export const createAgentExchangeA2aHandler = <Caller>(
   });
 };
 
-export const createAgentExchangeA2aClient = (options: {
-  readonly agentCard: A2aAgentCard;
-  readonly fetch?: A2aFetch;
-  readonly headers?: HeadersInit | (() => HeadersInit | Promise<HeadersInit>);
-  readonly maxResponseBytes?: number;
-  readonly preparationHeaders?:
-    HeadersInit | (() => HeadersInit | Promise<HeadersInit>);
-  readonly prepare?: AgentExchangeA2aPrepare;
-  readonly timeoutMs?: number;
-}): AgentExchangeA2aClient => {
-  const agentCard = assertCard(options.agentCard);
+export const createAgentExchangeA2aClient = (
+  options: ClientPolicy & {
+    readonly agentCard: A2aAgentCard;
+    readonly fetch?: A2aFetch;
+    readonly headers?: HeadersInit | (() => HeadersInit | Promise<HeadersInit>);
+    readonly maxResponseBytes?: number;
+    readonly preparationHeaders?:
+      HeadersInit | (() => HeadersInit | Promise<HeadersInit>);
+    readonly prepare?: AgentExchangeA2aPrepare;
+    readonly timeoutMs?: number;
+  },
+): AgentExchangeA2aClient => {
+  options = { ...options };
+  const agentCard = assertCard(structuredClone(options.agentCard));
+  const scope = {
+    tenantId: options.scope.tenantId,
+    callerId: options.scope.callerId,
+  };
+  const endpoint = options.prepare ? undefined : preparationEndpoint(agentCard);
+  if (
+    endpoint !== options.preparationEndpoint ||
+    (endpoint && !options.allowedOrigins.includes(new URL(endpoint).origin))
+  )
+    throw Error("Unapproved preparation endpoint");
+  if (
+    typeof options.authorizeWrite !== "function" ||
+    ((endpoint || options.prepare) &&
+      typeof options.authorizePreparation !== "function")
+  )
+    throw Error("Exchange grants required");
   const client = createA2aClient({
+    scope,
+    allowedOrigins: options.allowedOrigins,
+    execution: {
+      classify: () => "side-effect",
+      authorizeWrite: options.authorizeWrite,
+    },
     agentCard,
     extensions: [ABSOLUTE_AGENT_EXCHANGE_EXTENSION],
     fetch: options.fetch,
@@ -407,56 +470,113 @@ export const createAgentExchangeA2aClient = (options: {
     timeoutMs: options.timeoutMs,
   });
   return Object.freeze({
-    agentCard,
+    agentCard: structuredClone(agentCard),
     send: async (request: AgentExchangeRequest) => {
+      const body = JSON.stringify({ request });
+      const bytes = encoder.encode(body);
+      if (bytes.length > 4194304) throw Error("Oversized exchange request");
+      request = JSON.parse(body).request;
       const expectedReference = toA2aAgentExchangeReference(request);
-      const endpoint = preparationEndpoint(agentCard);
-      if (options.prepare) {
-        parsePreparedReference(
-          await options.prepare(request, {
-            agentCard,
-            reference: expectedReference,
-          }),
-          expectedReference,
-        );
-      } else if (endpoint) {
-        const headers = await headersFrom(options.preparationHeaders);
-        headers.set("accept", AGENT_EXCHANGE_PREPARATION_MEDIA_TYPE);
-        headers.set("content-type", AGENT_EXCHANGE_PREPARATION_MEDIA_TYPE);
-        const response = await (options.fetch ?? globalThis.fetch)(
-          new Request(endpoint, {
-            body: JSON.stringify({ request }),
-            credentials: "omit",
-            headers,
-            method: "POST",
-            redirect: "error",
-            referrerPolicy: "no-referrer",
-            signal: AbortSignal.timeout(options.timeoutMs ?? 10_000),
-          }),
-        );
-        if (!response.ok) {
-          await response.body?.cancel();
-          // The status, for health tracking; the message stays generic.
-          throw Object.assign(
-            new Error("Agent Exchange A2A preparation failed"),
-            { status: response.status },
-          );
-        }
-        if (
-          response.headers.get("content-type")?.split(";", 1)[0]?.trim() !==
-          AGENT_EXCHANGE_PREPARATION_MEDIA_TYPE
-        )
-          throw new Error("Agent Exchange A2A preparation was rejected");
-        const prepared = await responseBody(
-          response,
-          options.maxResponseBytes ?? 65_536,
+      if (options.prepare || endpoint) {
+        const digest = Array.from(
+          new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)),
+          (x) => x.toString(16).padStart(2, "0"),
+        ).join("");
+        const op = {
+          ...scope,
+          direction: "outbound" as const,
+          method: "PrepareExchange",
+          destination: endpoint ?? "host",
+          params: { digest, reference: expectedReference },
+        };
+        const { ledger, approval } = await options.authorizePreparation!(
+          structuredClone(op),
+          undefined,
         );
         if (
-          !isRecord(prepared) ||
-          Object.keys(prepared).some((key) => key !== "reference")
+          ledger?.durable !== true ||
+          approval?.tenant !== scope.tenantId ||
+          approval.account !== scope.callerId ||
+          !Number.isSafeInteger(approval.expiresAt) ||
+          approval.expiresAt <= Date.now()
         )
-          throw new Error("Agent Exchange A2A preparation was rejected");
-        parsePreparedReference(prepared.reference, expectedReference);
+          throw Error("Invalid preparation grant");
+        const confirmed = await ledger.execute(
+          {
+            name: "a2a:outbound:PrepareExchange",
+            fingerprint: JSON.stringify(op),
+            approval: structuredClone(approval),
+          },
+          async (idempotencyKey) => {
+            try {
+              if (options.prepare) {
+                parsePreparedReference(
+                  await options.prepare(structuredClone(request), {
+                    idempotencyKey,
+                    agentCard: structuredClone(agentCard),
+                    reference: structuredClone(expectedReference),
+                  }),
+                  expectedReference,
+                );
+              } else if (endpoint) {
+                const headers = await headersFrom(options.preparationHeaders);
+                headers.set("idempotency-key", idempotencyKey);
+                headers.set("accept", AGENT_EXCHANGE_PREPARATION_MEDIA_TYPE);
+                headers.set(
+                  "content-type",
+                  AGENT_EXCHANGE_PREPARATION_MEDIA_TYPE,
+                );
+                const response = await (options.fetch ?? globalThis.fetch)(
+                  new Request(endpoint, {
+                    body,
+                    credentials: "omit",
+                    headers,
+                    method: "POST",
+                    redirect: "error",
+                    referrerPolicy: "no-referrer",
+                    signal: AbortSignal.timeout(options.timeoutMs ?? 10_000),
+                  }),
+                );
+                if (!response.ok) {
+                  await response.body?.cancel();
+                  // The status, for health tracking; the message stays generic.
+                  throw Object.assign(
+                    new PreparationFailure(
+                      "Agent Exchange A2A preparation failed",
+                    ),
+                    { status: response.status },
+                  );
+                }
+                if (
+                  response.headers
+                    .get("content-type")
+                    ?.split(";", 1)[0]
+                    ?.trim() !== AGENT_EXCHANGE_PREPARATION_MEDIA_TYPE
+                ) {
+                  void response.body?.cancel().catch(() => {});
+                  throw Error();
+                }
+                const prepared = await responseBody(
+                  response,
+                  options.maxResponseBytes ?? 65_536,
+                );
+                if (
+                  !isRecord(prepared) ||
+                  Object.keys(prepared).some((key) => key !== "reference")
+                )
+                  throw new Error(
+                    "Agent Exchange A2A preparation was rejected",
+                  );
+                parsePreparedReference(prepared.reference, expectedReference);
+              }
+              return digest;
+            } catch (e) {
+              if (e instanceof PreparationFailure) throw e;
+              throw Error("Agent Exchange A2A preparation was rejected");
+            }
+          },
+        );
+        if (confirmed !== digest) throw Error("Invalid preparation evidence");
       }
       const response = await client.sendMessage({
         configuration: {
@@ -464,7 +584,10 @@ export const createAgentExchangeA2aClient = (options: {
           historyLength: 0,
           returnImmediately: false,
         },
-        message: toA2aAgentExchangeMessage(request),
+        message: {
+          ...toA2aAgentExchangeMessage(request),
+          messageId: request.exchangeId,
+        },
       });
       if (!response.task)
         throw new Error("Agent Exchange A2A server did not return a task");
@@ -473,17 +596,25 @@ export const createAgentExchangeA2aClient = (options: {
   });
 };
 
-export const connectAgentExchangeA2a = async (options: {
-  readonly discoveryHeaders?: HeadersInit;
-  readonly fetch?: A2aFetch;
-  readonly headers?: HeadersInit | (() => HeadersInit | Promise<HeadersInit>);
-  readonly maxResponseBytes?: number;
-  readonly origin: string;
-  readonly preparationHeaders?:
-    HeadersInit | (() => HeadersInit | Promise<HeadersInit>);
-  readonly prepare?: AgentExchangeA2aPrepare;
-  readonly timeoutMs?: number;
-}): Promise<AgentExchangeA2aClient> => {
+export const connectAgentExchangeA2a = async (
+  options: ClientPolicy & {
+    readonly discoveryHeaders?: HeadersInit;
+    readonly fetch?: A2aFetch;
+    readonly headers?: HeadersInit | (() => HeadersInit | Promise<HeadersInit>);
+    readonly maxResponseBytes?: number;
+    readonly origin: string;
+    readonly preparationHeaders?:
+      HeadersInit | (() => HeadersInit | Promise<HeadersInit>);
+    readonly prepare?: AgentExchangeA2aPrepare;
+    readonly timeoutMs?: number;
+  },
+): Promise<AgentExchangeA2aClient> => {
+  if (
+    !Array.isArray(options.allowedOrigins) ||
+    !options.allowedOrigins.includes(options.origin) ||
+    new URL(options.origin).origin !== options.origin
+  )
+    throw Error("Unapproved discovery origin");
   const agentCard = await discoverA2aAgent(options.origin, {
     fetch: options.fetch,
     headers: options.discoveryHeaders,

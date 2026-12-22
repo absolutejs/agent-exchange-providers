@@ -28,19 +28,25 @@ advertise a same-origin preparation endpoint in the extension parameters:
 const handler = createAgentExchangeA2aHandler({
   agentCard,
   authorize,
+  authorizeWrite: authorizeExecution,
   execute,
   preparationEndpoint: "https://recipient.example/agent-exchange/requests",
   taskStore,
 });
 ```
 
-`connectAgentExchangeA2a()` discovers that endpoint. Each `send(request)` posts
+`connectAgentExchangeA2a()` discovers that endpoint. The first approved `send(request)` posts
 the complete request there and verifies that the response contains the exact
 derived opaque reference before sending anything on A2A. Preparation and A2A
 credentials remain separate:
 
 ```ts
 const client = await connectAgentExchangeA2a({
+  allowedOrigins: ["https://recipient.example"],
+  scope: verifiedScope,
+  authorizeWrite: authorizeDelivery,
+  authorizePreparation,
+  preparationEndpoint: "https://recipient.example/agent-exchange/requests",
   headers: () => a2aAuthorizationHeaders(),
   origin: "https://recipient.example",
   preparationHeaders: () => preparationAuthorizationHeaders(),
@@ -67,3 +73,21 @@ codes through A2A. See the
 [extension specification](https://github.com/absolutejs/agent-exchange/blob/main/extensions/a2a/v1.md).
 
 This is an experimental 0.x package and has not been independently audited.
+
+## Migrating to 0.4
+
+Install A2A 0.5 and migrate existing task owners before accepting traffic.
+Return verified tenantId and callerId with each authorization. Supply a durable
+Reliability ledger and a separate grant per preparation, outgoing delivery and
+inbound execution. Bind tenant and account to the verified scope. Use stable
+business keys for each distinct step of an exchange and independent authorization
+IDs. Preserve the original exchange ID and payload for retries. Handle an unknown
+outcome through audited review before permitting a new attempt.
+
+Pin the full preparationEndpoint in addition to allowedOrigins for HTTP
+preparation. The approval receives the exact destination, opaque reference and
+SHA-256 digest of the serialized request envelope. Verify those against trusted
+intent. Custom prepare callbacks require authorizePreparation too and omit the
+endpoint. Forward the supplied idempotencyKey and honor the execution signal.
+Only the digest is saved as the preparation result. Keep the protected request
+in host storage, and ensure all remote endpoints enforce their own grants.
