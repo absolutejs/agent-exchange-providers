@@ -57,6 +57,15 @@ jobs:
         run: |
           if [[ -f package.json ]]; then bun install
           else cd "$DIRECTORY" && bun install; fi
+      - name: Build OAuth workspace prerequisites for standalone checks
+        if: inputs.task == 'ci' && (inputs.directory == 'oauth-stores' || inputs.directory == 'oauth-webcrypto')
+        run: |
+          bun run --cwd oauth build
+          if [[ "$DIRECTORY" == oauth-webcrypto ]]; then
+            bun run --cwd conformance build
+          fi
+        env:
+          DIRECTORY: ${{ inputs.directory }}
       - name: CI
         if: inputs.task == 'ci'
         working-directory: ${{ inputs.directory }}
