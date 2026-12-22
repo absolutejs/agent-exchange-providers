@@ -70,7 +70,11 @@ const consumeResult = (value: unknown): AgentExchangeMandateConsumeResult => {
     value === "unknown"
   )
     return value;
-  throw new Error("mandate store returned an invalid result");
+  // The database or Redis script answered something no version of it
+  // returns: a schema or script that doesn't match this package.
+  throw Object.assign(new Error("mandate store returned an invalid result"), {
+    agentExchangeFailure: "invalid",
+  });
 };
 
 export const createPostgresAgentExchangeMandateStore = (options: {

@@ -57,3 +57,42 @@ describe("OAuth authorization session stores", () => {
     expect(await store.consume(session.state)).toBeUndefined();
   });
 });
+
+describe("what a failure says to health", () => {
+  test("a sealing key that can't open a session says credentials; a corrupt session says invalid", async () => {
+    const generate = () =>
+      crypto.subtle.generateKey({ length: 256, name: "AES-GCM" }, false, [
+        "encrypt",
+        "decrypt",
+      ]);
+    const values = new Map<string, string>();
+    const client = {
+      putIfAbsent: async ({ key, value }: { key: string; value: string }) => {
+        values.set(key, value);
+        return true;
+      },
+      take: async (key: string) => values.get(key),
+    };
+    const writer = createRedisOAuthAuthorizationSessionStore({
+      client,
+      now: () => 1_000,
+      sealer: createWebCryptoOAuthSessionSealer(await generate()),
+    });
+    await writer.save(session);
+    // Another instance, another key: nothing it reads will open.
+    const reader = createRedisOAuthAuthorizationSessionStore({
+      client,
+      now: () => 1_000,
+      sealer: createWebCryptoOAuthSessionSealer(await generate()),
+    });
+    await expect(reader.consume(session.state)).rejects.toMatchObject({
+      agentExchangeFailure: "credentials",
+      message: "OAuth session store failed",
+    });
+
+    // A profile whose sessions outlive the store's limit fails every save.
+    await expect(
+      writer.save({ ...session, expiresAt: 1_000 + 11 * 60_000 }),
+    ).rejects.toMatchObject({ agentExchangeFailure: "invalid" });
+  });
+});

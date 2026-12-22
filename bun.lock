@@ -36,17 +36,17 @@
     },
     "browser": {
       "name": "@absolutejs/agent-exchange-browser",
-      "version": "0.3.2",
+      "version": "0.3.3",
       "devDependencies": {
         "@absolutejs/agent-exchange": "0.6.0",
-        "@absolutejs/agent-exchange-destinations": "0.3.2",
+        "@absolutejs/agent-exchange-destinations": "workspace:*",
         "@absolutejs/changelog": "^0.10.3",
         "@types/bun": "^1.3.14",
         "typescript": "^5.9.0",
       },
       "peerDependencies": {
         "@absolutejs/agent-exchange": ">=0.5.0 <0.7",
-        "@absolutejs/agent-exchange-destinations": ">=0.3.1 <0.4",
+        "@absolutejs/agent-exchange-destinations": ">=0.3.1 <0.5",
       },
     },
     "browser-session": {
@@ -71,7 +71,7 @@
     },
     "conformance": {
       "name": "@absolutejs/agent-exchange-provider-conformance",
-      "version": "0.4.0",
+      "version": "0.4.1",
       "devDependencies": {
         "@absolutejs/a2a": "0.4.0",
         "@absolutejs/agent-exchange-a2a": "0.3.1",
@@ -85,20 +85,20 @@
     },
     "destinations": {
       "name": "@absolutejs/agent-exchange-destinations",
-      "version": "0.3.3",
-      "dependencies": {
-        "@absolutejs/agent-exchange": ">=0.5.0 <0.7",
-      },
+      "version": "0.4.0",
       "devDependencies": {
-        "@absolutejs/agent-exchange": "0.6.0",
+        "@absolutejs/agent-exchange": "0.6.5",
         "@absolutejs/changelog": "^0.10.3",
         "@types/bun": "^1.3.14",
         "typescript": "^5.9.0",
       },
+      "peerDependencies": {
+        "@absolutejs/agent-exchange": ">=0.6.5 <0.7",
+      },
     },
     "discovery": {
       "name": "@absolutejs/agent-exchange-discovery",
-      "version": "0.1.3",
+      "version": "0.1.4",
       "dependencies": {
         "@absolutejs/email": "0.12.2",
         "tldts": "^7.0.0",
@@ -110,7 +110,7 @@
         "typescript": "^5.9.0",
       },
       "peerDependencies": {
-        "@absolutejs/agent-exchange-permissions": ">=0.2.0 <0.3",
+        "@absolutejs/agent-exchange-permissions": ">=0.2.0 <0.4",
       },
     },
     "google": {
@@ -127,7 +127,7 @@
     },
     "http-destination": {
       "name": "@absolutejs/agent-exchange-http-destination",
-      "version": "0.3.1",
+      "version": "0.3.2",
       "dependencies": {
         "@absolutejs/agent-exchange-destinations": ">=0.3.0 <0.4",
       },
@@ -143,7 +143,7 @@
       "version": "0.2.0",
       "devDependencies": {
         "@absolutejs/agent-exchange": "0.6.3",
-        "@absolutejs/agent-exchange-destinations": "0.3.2",
+        "@absolutejs/agent-exchange-destinations": "workspace:*",
         "@absolutejs/changelog": "^0.10.3",
         "@absolutejs/e2ee-webcrypto": "0.3.0",
         "@types/bun": "^1.3.14",
@@ -156,7 +156,7 @@
     },
     "mandate-stores": {
       "name": "@absolutejs/agent-exchange-mandate-stores",
-      "version": "0.2.3",
+      "version": "0.2.4",
       "devDependencies": {
         "@absolutejs/agent-exchange": "0.6.0",
         "@absolutejs/changelog": "^0.10.3",
@@ -169,15 +169,15 @@
     },
     "mandate-webcrypto": {
       "name": "@absolutejs/agent-exchange-mandate-webcrypto",
-      "version": "0.2.2",
+      "version": "0.3.0",
       "devDependencies": {
-        "@absolutejs/agent-exchange": "0.6.0",
+        "@absolutejs/agent-exchange": "0.6.5",
         "@absolutejs/changelog": "^0.10.3",
         "@types/bun": "^1.3.14",
         "typescript": "^5.9.0",
       },
       "peerDependencies": {
-        "@absolutejs/agent-exchange": ">=0.5.0 <0.7",
+        "@absolutejs/agent-exchange": ">=0.6.5 <0.7",
       },
     },
     "microsoft": {
@@ -194,7 +194,7 @@
     },
     "oauth": {
       "name": "@absolutejs/agent-exchange-oauth",
-      "version": "0.4.0",
+      "version": "0.4.1",
       "devDependencies": {
         "@absolutejs/agent-exchange": "0.6.3",
         "@absolutejs/changelog": "^0.10.3",
@@ -207,31 +207,31 @@
     },
     "oauth-stores": {
       "name": "@absolutejs/agent-exchange-oauth-stores",
-      "version": "0.2.1",
+      "version": "0.2.2",
       "devDependencies": {
-        "@absolutejs/agent-exchange-oauth": "0.3.1",
+        "@absolutejs/agent-exchange-oauth": "workspace:*",
         "@absolutejs/changelog": "^0.10.3",
         "@types/bun": "^1.3.14",
         "typescript": "^5.9.0",
       },
       "peerDependencies": {
-        "@absolutejs/agent-exchange-oauth": ">=0.3.0 <0.4",
+        "@absolutejs/agent-exchange-oauth": ">=0.3.0 <0.5",
       },
     },
     "oauth-webcrypto": {
       "name": "@absolutejs/agent-exchange-oauth-webcrypto",
-      "version": "0.2.3",
+      "version": "0.2.4",
       "dependencies": {
         "@absolutejs/agent-exchange-provider-conformance": "0.3.2",
       },
       "devDependencies": {
-        "@absolutejs/agent-exchange-oauth": "0.3.1",
+        "@absolutejs/agent-exchange-oauth": "workspace:*",
         "@absolutejs/changelog": "^0.10.3",
         "@types/bun": "^1.3.14",
         "typescript": "^5.9.0",
       },
       "peerDependencies": {
-        "@absolutejs/agent-exchange-oauth": ">=0.3.0 <0.4",
+        "@absolutejs/agent-exchange-oauth": ">=0.3.0 <0.5",
       },
     },
     "permissions": {
@@ -250,60 +250,60 @@
     },
     "postgres": {
       "name": "@absolutejs/agent-exchange-postgres",
-      "version": "0.1.2",
+      "version": "0.2.0",
       "devDependencies": {
-        "@absolutejs/agent-exchange": "0.6.0",
-        "@absolutejs/agent-exchange-broker": "0.3.1",
+        "@absolutejs/agent-exchange": "0.6.5",
+        "@absolutejs/agent-exchange-broker": "workspace:*",
         "@absolutejs/changelog": "^0.10.3",
         "@types/bun": "^1.3.14",
         "typescript": "^5.9.0",
       },
       "peerDependencies": {
-        "@absolutejs/agent-exchange": ">=0.5.0 <0.7",
-        "@absolutejs/agent-exchange-broker": ">=0.3.0 <0.4",
+        "@absolutejs/agent-exchange": ">=0.6.5 <0.7",
+        "@absolutejs/agent-exchange-broker": ">=0.3.0 <0.5",
       },
     },
     "secure-messaging": {
       "name": "@absolutejs/agent-exchange-secure-messaging",
-      "version": "0.1.2",
+      "version": "0.2.0",
       "devDependencies": {
-        "@absolutejs/agent-exchange": "0.6.0",
+        "@absolutejs/agent-exchange": "0.6.5",
         "@absolutejs/changelog": "^0.10.3",
         "@absolutejs/secure-messaging": "0.6.2",
       },
       "peerDependencies": {
-        "@absolutejs/agent-exchange": ">=0.5.0 <0.7",
+        "@absolutejs/agent-exchange": ">=0.6.5 <0.7",
         "@absolutejs/secure-messaging": ">=0.5.1 <0.7",
       },
     },
     "secure-messaging-stores": {
       "name": "@absolutejs/agent-exchange-secure-messaging-stores",
-      "version": "0.0.3",
+      "version": "0.1.0",
       "devDependencies": {
-        "@absolutejs/agent-exchange": "0.6.0",
-        "@absolutejs/agent-exchange-secure-messaging": "0.1.1",
+        "@absolutejs/agent-exchange": "0.6.5",
+        "@absolutejs/agent-exchange-secure-messaging": "workspace:*",
         "@absolutejs/changelog": "^0.10.3",
       },
       "peerDependencies": {
-        "@absolutejs/agent-exchange": ">=0.5.0 <0.7",
-        "@absolutejs/agent-exchange-secure-messaging": ">=0.1.0 <0.2",
+        "@absolutejs/agent-exchange": ">=0.6.5 <0.7",
+        "@absolutejs/agent-exchange-secure-messaging": ">=0.1.0 <0.3",
       },
     },
     "webauthn": {
       "name": "@absolutejs/agent-exchange-webauthn",
-      "version": "0.6.4",
+      "version": "0.7.0",
       "dependencies": {
         "@simplewebauthn/browser": "13.3.0",
       },
       "devDependencies": {
-        "@absolutejs/agent-exchange": "0.6.0",
+        "@absolutejs/agent-exchange": "0.6.5",
         "@absolutejs/auth": "0.113.3",
         "@absolutejs/changelog": "^0.10.3",
         "@types/bun": "^1.3.14",
         "typescript": "^5.9.0",
       },
       "peerDependencies": {
-        "@absolutejs/agent-exchange": ">=0.5.0 <0.7",
+        "@absolutejs/agent-exchange": ">=0.6.5 <0.7",
         "@absolutejs/auth": ">=0.111.0 <0.114",
       },
     },
@@ -491,17 +491,31 @@
 
     "@absolutejs/agent-exchange-broker/@absolutejs/agent-exchange": ["@absolutejs/agent-exchange@0.6.3", "", { "dependencies": { "@absolutejs/a2a": "^0.4.0", "@absolutejs/agency": "^0.8.1", "@absolutejs/e2ee": "^0.8.1", "@absolutejs/manifest": "^0.10.0", "typebox": "^1.4.8" }, "peerDependencies": { "@absolutejs/health": ">=0.6.0 <0.8.0", "drizzle-orm": ">=1.0.0-rc.6 <2" }, "optionalPeers": ["@absolutejs/health"] }, "sha512-KfzxtBhybTkY39isD+KFa9ip7H6sQs2zeVPe0Fy1D/SqrYumyNjJFDdYUrM0gOSr2fAY0MSeF+ZcDAkPQ5N2jg=="],
 
-    "@absolutejs/agent-exchange-destinations/@absolutejs/agent-exchange": ["@absolutejs/agent-exchange@0.6.2", "", { "dependencies": { "@absolutejs/a2a": "^0.4.0", "@absolutejs/agency": "^0.8.1", "@absolutejs/e2ee": "^0.8.1", "@absolutejs/manifest": "^0.10.0", "typebox": "^1.4.8" }, "peerDependencies": { "@absolutejs/health": ">=0.6.0 <0.8.0", "drizzle-orm": ">=1.0.0-rc.6 <2" }, "optionalPeers": ["@absolutejs/health"] }, "sha512-72XObheqaIquub7CWoWNsljPWMGtFV8kWdRucI8gU0GteOujsz1LjffZn0JIHIJZjLZ3JE9PabzGTU6UceGjmA=="],
+    "@absolutejs/agent-exchange-destinations/@absolutejs/agent-exchange": ["@absolutejs/agent-exchange@0.6.5", "", { "dependencies": { "@absolutejs/a2a": "^0.4.0", "@absolutejs/agency": "^0.8.1", "@absolutejs/e2ee": "^0.8.1", "@absolutejs/manifest": "^0.10.0", "typebox": "^1.4.8" }, "peerDependencies": { "@absolutejs/health": ">=0.6.0 <0.8.0", "drizzle-orm": ">=1.0.0-rc.6 <2" }, "optionalPeers": ["@absolutejs/health"] }, "sha512-aZkesAcolG0mW77RhQ8mASArPYJ8fpVGrKDNlUpyB1uNlhuJw7XGVv2ctkDRhqm+Tt+Lm1IjrhCo1fjM3408Hg=="],
+
+    "@absolutejs/agent-exchange-http-destination/@absolutejs/agent-exchange-destinations": ["@absolutejs/agent-exchange-destinations@0.3.3", "", { "dependencies": { "@absolutejs/agent-exchange": ">=0.5.0 <0.7" } }, "sha512-On9geDPhRp0CwZgAOaxi5kQLUPeDywKg7sh5bzPg0akikwNrSO/Hk0seT1a+fI4ohPM05N3pQW8PASNQw4CC2Q=="],
 
     "@absolutejs/agent-exchange-local/@absolutejs/agent-exchange": ["@absolutejs/agent-exchange@0.6.3", "", { "dependencies": { "@absolutejs/a2a": "^0.4.0", "@absolutejs/agency": "^0.8.1", "@absolutejs/e2ee": "^0.8.1", "@absolutejs/manifest": "^0.10.0", "typebox": "^1.4.8" }, "peerDependencies": { "@absolutejs/health": ">=0.6.0 <0.8.0", "drizzle-orm": ">=1.0.0-rc.6 <2" }, "optionalPeers": ["@absolutejs/health"] }, "sha512-KfzxtBhybTkY39isD+KFa9ip7H6sQs2zeVPe0Fy1D/SqrYumyNjJFDdYUrM0gOSr2fAY0MSeF+ZcDAkPQ5N2jg=="],
+
+    "@absolutejs/agent-exchange-mandate-webcrypto/@absolutejs/agent-exchange": ["@absolutejs/agent-exchange@0.6.5", "", { "dependencies": { "@absolutejs/a2a": "^0.4.0", "@absolutejs/agency": "^0.8.1", "@absolutejs/e2ee": "^0.8.1", "@absolutejs/manifest": "^0.10.0", "typebox": "^1.4.8" }, "peerDependencies": { "@absolutejs/health": ">=0.6.0 <0.8.0", "drizzle-orm": ">=1.0.0-rc.6 <2" }, "optionalPeers": ["@absolutejs/health"] }, "sha512-aZkesAcolG0mW77RhQ8mASArPYJ8fpVGrKDNlUpyB1uNlhuJw7XGVv2ctkDRhqm+Tt+Lm1IjrhCo1fjM3408Hg=="],
 
     "@absolutejs/agent-exchange-oauth/@absolutejs/agent-exchange": ["@absolutejs/agent-exchange@0.6.3", "", { "dependencies": { "@absolutejs/a2a": "^0.4.0", "@absolutejs/agency": "^0.8.1", "@absolutejs/e2ee": "^0.8.1", "@absolutejs/manifest": "^0.10.0", "typebox": "^1.4.8" }, "peerDependencies": { "@absolutejs/health": ">=0.6.0 <0.8.0", "drizzle-orm": ">=1.0.0-rc.6 <2" }, "optionalPeers": ["@absolutejs/health"] }, "sha512-KfzxtBhybTkY39isD+KFa9ip7H6sQs2zeVPe0Fy1D/SqrYumyNjJFDdYUrM0gOSr2fAY0MSeF+ZcDAkPQ5N2jg=="],
 
     "@absolutejs/agent-exchange-permissions/@absolutejs/agent-exchange": ["@absolutejs/agent-exchange@0.6.3", "", { "dependencies": { "@absolutejs/a2a": "^0.4.0", "@absolutejs/agency": "^0.8.1", "@absolutejs/e2ee": "^0.8.1", "@absolutejs/manifest": "^0.10.0", "typebox": "^1.4.8" }, "peerDependencies": { "@absolutejs/health": ">=0.6.0 <0.8.0", "drizzle-orm": ">=1.0.0-rc.6 <2" }, "optionalPeers": ["@absolutejs/health"] }, "sha512-KfzxtBhybTkY39isD+KFa9ip7H6sQs2zeVPe0Fy1D/SqrYumyNjJFDdYUrM0gOSr2fAY0MSeF+ZcDAkPQ5N2jg=="],
 
+    "@absolutejs/agent-exchange-postgres/@absolutejs/agent-exchange": ["@absolutejs/agent-exchange@0.6.5", "", { "dependencies": { "@absolutejs/a2a": "^0.4.0", "@absolutejs/agency": "^0.8.1", "@absolutejs/e2ee": "^0.8.1", "@absolutejs/manifest": "^0.10.0", "typebox": "^1.4.8" }, "peerDependencies": { "@absolutejs/health": ">=0.6.0 <0.8.0", "drizzle-orm": ">=1.0.0-rc.6 <2" }, "optionalPeers": ["@absolutejs/health"] }, "sha512-aZkesAcolG0mW77RhQ8mASArPYJ8fpVGrKDNlUpyB1uNlhuJw7XGVv2ctkDRhqm+Tt+Lm1IjrhCo1fjM3408Hg=="],
+
+    "@absolutejs/agent-exchange-secure-messaging/@absolutejs/agent-exchange": ["@absolutejs/agent-exchange@0.6.5", "", { "dependencies": { "@absolutejs/a2a": "^0.4.0", "@absolutejs/agency": "^0.8.1", "@absolutejs/e2ee": "^0.8.1", "@absolutejs/manifest": "^0.10.0", "typebox": "^1.4.8" }, "peerDependencies": { "@absolutejs/health": ">=0.6.0 <0.8.0", "drizzle-orm": ">=1.0.0-rc.6 <2" }, "optionalPeers": ["@absolutejs/health"] }, "sha512-aZkesAcolG0mW77RhQ8mASArPYJ8fpVGrKDNlUpyB1uNlhuJw7XGVv2ctkDRhqm+Tt+Lm1IjrhCo1fjM3408Hg=="],
+
+    "@absolutejs/agent-exchange-secure-messaging-stores/@absolutejs/agent-exchange": ["@absolutejs/agent-exchange@0.6.5", "", { "dependencies": { "@absolutejs/a2a": "^0.4.0", "@absolutejs/agency": "^0.8.1", "@absolutejs/e2ee": "^0.8.1", "@absolutejs/manifest": "^0.10.0", "typebox": "^1.4.8" }, "peerDependencies": { "@absolutejs/health": ">=0.6.0 <0.8.0", "drizzle-orm": ">=1.0.0-rc.6 <2" }, "optionalPeers": ["@absolutejs/health"] }, "sha512-aZkesAcolG0mW77RhQ8mASArPYJ8fpVGrKDNlUpyB1uNlhuJw7XGVv2ctkDRhqm+Tt+Lm1IjrhCo1fjM3408Hg=="],
+
+    "@absolutejs/agent-exchange-webauthn/@absolutejs/agent-exchange": ["@absolutejs/agent-exchange@0.6.5", "", { "dependencies": { "@absolutejs/a2a": "^0.4.0", "@absolutejs/agency": "^0.8.1", "@absolutejs/e2ee": "^0.8.1", "@absolutejs/manifest": "^0.10.0", "typebox": "^1.4.8" }, "peerDependencies": { "@absolutejs/health": ">=0.6.0 <0.8.0", "drizzle-orm": ">=1.0.0-rc.6 <2" }, "optionalPeers": ["@absolutejs/health"] }, "sha512-aZkesAcolG0mW77RhQ8mASArPYJ8fpVGrKDNlUpyB1uNlhuJw7XGVv2ctkDRhqm+Tt+Lm1IjrhCo1fjM3408Hg=="],
+
     "@neondatabase/serverless/@types/node": ["@types/node@22.20.1", "", { "dependencies": { "undici-types": "~6.21.0" } }, "sha512-EANqOCF9QFyra+4pfxUcX9STKJpCLjMbObVzljIJomAWSnuSIEAvyzEU53GaajbXJEgdh0iEcPL+DGvpUd4k1Q=="],
 
     "thread-stream/real-require": ["real-require@1.0.0", "", {}, "sha512-P4nbQYQfePJxRSmY+v/KINxVucm4NF3p3s7pJveMTtom52FR4YGltUQLB8idDXwDDWW+eYrWDFbuzUnjoWHF7g=="],
+
+    "@absolutejs/agent-exchange-http-destination/@absolutejs/agent-exchange-destinations/@absolutejs/agent-exchange": ["@absolutejs/agent-exchange@0.6.5", "", { "dependencies": { "@absolutejs/a2a": "^0.4.0", "@absolutejs/agency": "^0.8.1", "@absolutejs/e2ee": "^0.8.1", "@absolutejs/manifest": "^0.10.0", "typebox": "^1.4.8" }, "peerDependencies": { "@absolutejs/health": ">=0.6.0 <0.8.0", "drizzle-orm": ">=1.0.0-rc.6 <2" }, "optionalPeers": ["@absolutejs/health"] }, "sha512-aZkesAcolG0mW77RhQ8mASArPYJ8fpVGrKDNlUpyB1uNlhuJw7XGVv2ctkDRhqm+Tt+Lm1IjrhCo1fjM3408Hg=="],
 
     "@neondatabase/serverless/@types/node/undici-types": ["undici-types@6.21.0", "", {}, "sha512-iwDZqg0QAGrg9Rav5H4n0M64c3mkR59cJ6wQp+7C4nI0gsmExaedaYLNO44eT4AtBBwjbTiGPMlt2Md0T9H9JQ=="],
   }

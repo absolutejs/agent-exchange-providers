@@ -188,6 +188,24 @@ describe("Agent Exchange A2A conformance", () => {
     expect(report.findings.every((finding) => finding.passed)).toBe(true);
   });
 
+  test("a sandbox that can't be reached is inconclusive, and outside messages never show", async () => {
+    const report = await evaluateAgentExchangeA2aConformance({
+      ...fixture(),
+      fetch: async () => {
+        throw new TypeError(`fetch failed: authorization ${A2A_TOKEN}`);
+      },
+    });
+
+    expect(report.conformant).toBe(false);
+    expect(report.findings[0]).toEqual({
+      check: "discovery",
+      detail: "inconclusive: the target couldn't be reached (TypeError)",
+      inconclusive: true,
+      passed: false,
+    });
+    expect(JSON.stringify(report)).not.toContain(A2A_TOKEN);
+  });
+
   test("reports a receipt that reflects protected request data", async () => {
     const report = await evaluateAgentExchangeA2aConformance(
       fixture({ leak: true }),

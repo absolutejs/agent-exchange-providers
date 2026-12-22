@@ -28,3 +28,11 @@ requests and envelopes have expired; no automatic deletion is enabled.
 
 Run `bun run check:package`. Set `AGENT_EXCHANGE_TEST_DATABASE_URL` to run the real
 PostgreSQL concurrency tests in an isolated temporary schema.
+
+## Health
+
+The stores record themselves into `@absolutejs/agent-exchange/health`
+(`agent_exchange_store`, `agent_exchange_replay`, `agent_exchange_broker`),
+under the same names the sender, receiver and broker use, so a call is recorded
+once whether it comes through them or straight from your app. Invalid input from
+the caller isn't counted against the database.

@@ -1,5 +1,24 @@
 {
 	"contract": 1,
 	"name": "@absolutejs/agent-exchange-oauth-stores",
-	"releases": []
+	"releases": [
+		{
+			"changes": [
+				{
+					"kind": "fixed",
+					"summary": "A sealing key that can't open stored sessions says credentials to health (fails at once); a corrupt session or a TTL over the store's limit says invalid",
+					"symbols": [
+						"createRedisOAuthAuthorizationSessionStore",
+						"createWebCryptoOAuthSessionSealer"
+					]
+				},
+				{
+					"kind": "changed",
+					"summary": "Admits agent-exchange-oauth 0.4"
+				}
+			],
+			"date": "2026-12-22",
+			"version": "0.2.2"
+		}
+	]
 }

@@ -1,6 +1,6 @@
 {
   "name": "@absolutejs/agent-exchange-discovery",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "description": "Owner-reviewable verification-service discovery with authenticated email evidence.",
   "type": "module",
   "license": "Apache-2.0",
@@ -60,7 +60,7 @@
     "typescript": "^5.9.0"
   },
   "peerDependencies": {
-    "@absolutejs/agent-exchange-permissions": ">=0.2.0 <0.3"
+    "@absolutejs/agent-exchange-permissions": ">=0.2.0 <0.4"
   },
   "dependencies": {
     "@absolutejs/email": "0.12.2",

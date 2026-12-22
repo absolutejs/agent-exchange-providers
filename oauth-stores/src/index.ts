@@ -55,9 +55,16 @@ const toBase64Url = (value: Uint8Array): string => {
     .replace(/=+$/u, "");
 };
 
+/* The message stays the same everywhere; the kind tells Agent Exchange health
+ * (through oauth's session-store watch) what went wrong. */
+const storeFailed = (kind: "credentials" | "invalid"): Error =>
+  Object.assign(new Error("OAuth session store failed"), {
+    agentExchangeFailure: kind,
+  });
+
 const fromBase64Url = (value: string): Uint8Array => {
   if (!/^[A-Za-z0-9_-]+$/u.test(value) || value.length > 32 * 1024)
-    throw new Error("OAuth session store failed");
+    throw storeFailed("invalid");
   const padded = value
     .replaceAll("-", "+")
     .replaceAll("_", "/")
@@ -85,7 +92,7 @@ const deserialize = (
   expectedState: string,
 ): OAuthAuthorizationSession => {
   if (bytes.byteLength === 0 || bytes.byteLength > MAX_SESSION_BYTES)
-    throw new Error("OAuth session store failed");
+    throw storeFailed("invalid");
   try {
     const value: unknown = JSON.parse(decoder.decode(bytes));
     if (typeof value !== "object" || value === null) throw new Error("invalid");
@@ -104,14 +111,16 @@ const deserialize = (
       throw new Error("invalid");
     return session as OAuthAuthorizationSession;
   } catch {
-    throw new Error("OAuth session store failed");
+    // A stored session that isn't one: a corrupt row.
+    throw storeFailed("invalid");
   }
 };
 
 const validTtl = (session: OAuthAuthorizationSession, now: number): number => {
   const ttlMs = session.expiresAt - now;
+  // A profile whose sessions outlive the store's limit fails every save.
   if (!Number.isSafeInteger(ttlMs) || ttlMs < 1 || ttlMs > MAX_TTL_MS)
-    throw new Error("OAuth session store failed");
+    throw storeFailed("invalid");
   return ttlMs;
 };
 
@@ -215,7 +224,7 @@ export const createWebCryptoOAuthSessionSealer = (
         sealed.byteLength < 12 + 16 ||
         sealed.byteLength > MAX_SESSION_BYTES + 64
       )
-        throw new Error("OAuth session store failed");
+        throw storeFailed("invalid");
       try {
         return new Uint8Array(
           await crypto.subtle.decrypt(
@@ -230,7 +239,9 @@ export const createWebCryptoOAuthSessionSealer = (
           ),
         );
       } catch {
-        throw new Error("OAuth session store failed");
+        // The sealing key can't open what was sealed: rotated, wrong, or two
+        // instances with different keys. Every session will fail the same.
+        throw storeFailed("credentials");
       }
     },
     seal: async (plaintext) => {

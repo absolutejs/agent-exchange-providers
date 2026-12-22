@@ -1,4 +1,5 @@
 import type { AgentExchangeReceipt } from "@absolutejs/agent-exchange";
+import { recordAgentExchangeCall } from "@absolutejs/agent-exchange/health";
 import type {
   AgentExchangeSecureMessagingReceiptSaveResult,
   AgentExchangeSecureMessagingReceiptStore,
@@ -80,6 +81,15 @@ WHERE ctid IN (
 
 const fail = (): never => {
   throw new Error("Agent Exchange receipt store failed");
+};
+
+/* What the store holds, or what the database or Redis answered, isn't a
+ * receipt record: a corrupt row or a script that doesn't match. Agent
+ * Exchange health reads the kind; the message stays the same. */
+const corrupt = (): never => {
+  throw Object.assign(new Error("Agent Exchange receipt store failed"), {
+    agentExchangeFailure: "invalid",
+  });
 };
 
 const boundedIdentifier = (value: string) => {
@@ -187,16 +197,16 @@ const deserialize = (serialized: string, expectedExchangeId: string) => {
     serialized.length === 0 ||
     encoder.encode(serialized).byteLength > MAXIMUM_PAYLOAD_BYTES
   )
-    fail();
+    corrupt();
   try {
     const receipt = validateReceipt(JSON.parse(serialized));
-    if (receipt.exchangeId !== expectedExchangeId) fail();
+    if (receipt.exchangeId !== expectedExchangeId) corrupt();
     return Object.freeze({
       ...receipt,
       assurance: Object.freeze({ ...receipt.assurance }),
     });
   } catch {
-    return fail();
+    return corrupt();
   }
 };
 
@@ -204,10 +214,10 @@ const redisRecord = (stored: string) => {
   try {
     const record = objectValue(JSON.parse(stored));
     exactKeys(record, ["expiresAt", "receipt"]);
-    if (!Number.isSafeInteger(record.expiresAt)) fail();
+    if (!Number.isSafeInteger(record.expiresAt)) corrupt();
     return record;
   } catch {
-    return fail();
+    return corrupt();
   }
 };
 
@@ -216,7 +226,7 @@ const databaseTimestamp = (value: unknown) => {
     typeof value === "string" && /^(?:0|[1-9][0-9]*)$/u.test(value)
       ? Number(value)
       : value;
-  if (!Number.isSafeInteger(timestamp)) fail();
+  if (!Number.isSafeInteger(timestamp)) corrupt();
   return timestamp as number;
 };
 
@@ -255,7 +265,7 @@ const saveResult = (
 ): AgentExchangeSecureMessagingReceiptSaveResult => {
   if (value === "saved" || value === "duplicate" || value === "conflict")
     return value;
-  return fail();
+  return corrupt();
 };
 
 export const createMemoryAgentExchangeReceiptStore = (options: {
@@ -354,10 +364,13 @@ export const createPostgresAgentExchangeReceiptStore = (options: {
         batchSize > 10_000
       )
         fail();
-      const result = await options.client.query(POSTGRES_DELETE_EXPIRED, [
-        now,
-        batchSize,
-      ]);
+      // The app's own cleanup: nothing else watches it, and a cleanup that
+      // keeps failing lets the table grow without a word.
+      const result = await recordAgentExchangeCall(
+        "messaging",
+        "receipts.deleteExpired",
+        () => options.client.query(POSTGRES_DELETE_EXPIRED, [now, batchSize]),
+      );
       return result.rowCount;
     },
     get: async ({ exchangeId, now }) => {
@@ -373,7 +386,7 @@ export const createPostgresAgentExchangeReceiptStore = (options: {
       );
       const stored = result.rows[0]?.receipt_json;
       if (stored === undefined) return undefined;
-      if (typeof stored !== "string") return fail();
+      if (typeof stored !== "string") return corrupt();
       return Object.freeze({
         expiresAt: databaseTimestamp(result.rows[0]?.expires_at),
         receipt: deserialize(stored, exchangeId),
@@ -399,9 +412,9 @@ export const createPostgresAgentExchangeReceiptStore = (options: {
         saveToken,
         now,
       ]);
-      const row = result.rows[0] ?? fail();
+      const row = result.rows[0] ?? corrupt();
       if (row.save_token === saveToken) return "saved";
-      if (typeof row.receipt_json !== "string") fail();
+      if (typeof row.receipt_json !== "string") corrupt();
       return databaseTimestamp(row.expires_at) === expiresAt &&
         row.receipt_json === serialized
         ? "duplicate"

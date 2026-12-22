@@ -3,6 +3,10 @@ import type {
   AgentExchangeMandateJwsVerifier,
   AgentExchangeMandatePrincipal,
 } from "@absolutejs/agent-exchange";
+import {
+  recordAgentExchangeCall,
+  recordAgentExchangeProblem,
+} from "@absolutejs/agent-exchange/health";
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder("utf-8", { fatal: true });
@@ -51,10 +55,14 @@ const assertP256Key = (key: CryptoKey, usage: "sign" | "verify"): void => {
 };
 
 export type AgentExchangeMandatePublicKeyResolver = {
+  /** The issuer's public key for `keyId`, or `undefined` when there is none
+   *  (a forged or retired key ID: the mandate is refused, and that's an
+   *  answer). Throw only when the keys can't be read; that is recorded under
+   *  agent_exchange_mandates as `verifier.keys`. */
   readonly resolve: (input: {
     readonly issuer: AgentExchangeMandatePrincipal;
     readonly keyId: string;
-  }) => Promise<CryptoKey> | CryptoKey;
+  }) => Promise<CryptoKey | undefined> | CryptoKey | undefined;
 };
 
 export const createWebCryptoMandateJwsSigner = (options: {
@@ -121,11 +129,21 @@ export const createWebCryptoMandateJwsVerifier = (options: {
         !validKeyId(header.kid)
       )
         throw new Error("invalid mandate JWS header");
-      const publicKey = await options.keys.resolve({
-        issuer: expectedIssuer,
-        keyId: header.kid,
-      });
-      assertP256Key(publicKey, "verify");
+      const keyId = header.kid;
+      const publicKey = await recordAgentExchangeCall(
+        "mandates",
+        "verifier.keys",
+        () => options.keys.resolve({ issuer: expectedIssuer, keyId }),
+      );
+      if (publicKey === undefined) throw new Error("unknown mandate JWS key");
+      try {
+        assertP256Key(publicKey, "verify");
+      } catch (error) {
+        // The key directory hands out keys that can't verify ES256: every
+        // mandate from this issuer will fail until it's fixed.
+        recordAgentExchangeProblem("mandates", "verifier.keys", "credentials");
+        throw error;
+      }
       const signature = fromBase64Url(signaturePart);
       if (signature.byteLength !== 64)
         throw new Error("invalid ES256 signature encoding");

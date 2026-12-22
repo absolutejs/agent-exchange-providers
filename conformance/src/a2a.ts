@@ -30,6 +30,9 @@ export type AgentExchangeA2aConformanceCheck =
 export type AgentExchangeA2aConformanceFinding = {
   readonly check: AgentExchangeA2aConformanceCheck;
   readonly detail?: string;
+  /** The target couldn't be reached or timed out: the check says nothing
+   *  about conformance either way. */
+  readonly inconclusive?: true;
   readonly passed: boolean;
 };
 
@@ -116,13 +119,13 @@ const requestHeaders = async (
 const boundedBody = async (response: Response, maximumBytes: number) => {
   const body = await response.arrayBuffer();
   if (body.byteLength === 0 || body.byteLength > maximumBytes)
-    throw new Error("response body was not bounded");
+    throw failure("response body was not bounded");
   try {
     return JSON.parse(
       new TextDecoder("utf-8", { fatal: true }).decode(body),
     ) as unknown;
   } catch {
-    throw new Error("response body was not valid JSON");
+    throw failure("response body was not valid JSON");
   }
 };
 
@@ -176,22 +179,22 @@ const discover = async (
 ): Promise<Discovery> => {
   const origin = new URL(target.origin);
   if (origin.origin !== target.origin || !secureUrl(target.origin))
-    throw new Error("target origin was not an exact secure origin");
+    throw failure("target origin was not an exact secure origin");
   const response = await fetchRequest(
     target,
     new Request(`${target.origin}/.well-known/agent-card.json`),
   );
-  if (!response.ok) throw new Error("Agent Card discovery failed");
+  if (!response.ok) throw failure("Agent Card discovery failed");
   if (
     response.headers.get("content-type")?.split(";", 1)[0]?.trim() !==
     "application/json"
   )
-    throw new Error("Agent Card media type was invalid");
+    throw failure("Agent Card media type was invalid");
   const value = await boundedBody(
     response,
     target.maxResponseBytes ?? MAXIMUM_BODY_BYTES,
   );
-  if (!isRecord(value)) throw new Error("Agent Card was not an object");
+  if (!isRecord(value)) throw failure("Agent Card was not an object");
   const capabilities = isRecord(value.capabilities)
     ? value.capabilities
     : undefined;
@@ -204,7 +207,7 @@ const discover = async (
       candidate.uri === ABSOLUTE_AGENT_EXCHANGE_EXTENSION,
   );
   if (!isRecord(extension))
-    throw new Error("Agent Exchange extension was not advertised");
+    throw failure("Agent Exchange extension was not advertised");
   if (
     extensions.filter(
       (candidate) =>
@@ -212,7 +215,7 @@ const discover = async (
         candidate.uri === ABSOLUTE_AGENT_EXCHANGE_EXTENSION,
     ).length !== 1
   )
-    throw new Error("Agent Exchange extension was advertised ambiguously");
+    throw failure("Agent Exchange extension was advertised ambiguously");
   const params = isRecord(extension.params) ? extension.params : undefined;
   const preparation = isRecord(params?.preparation)
     ? params.preparation
@@ -226,7 +229,7 @@ const discover = async (
     preparation.mediaType !== AGENT_EXCHANGE_PREPARATION_MEDIA_TYPE ||
     !secureUrl(preparation.endpoint)
   )
-    throw new Error("protected preparation was not advertised");
+    throw failure("protected preparation was not advertised");
   const interfaces = Array.isArray(value.supportedInterfaces)
     ? value.supportedInterfaces
     : [];
@@ -238,12 +241,12 @@ const discover = async (
       secureUrl(candidate.url),
   );
   if (!isRecord(selected) || typeof selected.url !== "string")
-    throw new Error("A2A 1.0 JSON-RPC interface was not advertised");
+    throw failure("A2A 1.0 JSON-RPC interface was not advertised");
   if (
     new URL(selected.url).origin !== target.origin ||
     new URL(preparation.endpoint).origin !== target.origin
   )
-    throw new Error("advertised endpoints were not same-origin");
+    throw failure("advertised endpoints were not same-origin");
   return {
     a2aEndpoint: selected.url,
     card: value,
@@ -260,20 +263,20 @@ const assertProfile = (discovery: Discovery) => {
       isRecord(candidate) && candidate.id === AGENT_EXCHANGE_A2A_SKILL_ID,
   );
   if (!isRecord(skill))
-    throw new Error("Agent Exchange skill was not advertised");
+    throw failure("Agent Exchange skill was not advertised");
   const inputModes = Array.isArray(skill.inputModes) ? skill.inputModes : [];
   const outputModes = Array.isArray(skill.outputModes) ? skill.outputModes : [];
   if (
     !inputModes.includes(AGENT_EXCHANGE_REQUEST_MEDIA_TYPE) ||
     !outputModes.includes(AGENT_EXCHANGE_RECEIPT_MEDIA_TYPE)
   )
-    throw new Error("Agent Exchange skill media types were incomplete");
+    throw failure("Agent Exchange skill media types were incomplete");
   if (
     !isRecord(discovery.card.securitySchemes) ||
     !Array.isArray(discovery.card.securityRequirements) ||
     discovery.card.securityRequirements.length === 0
   )
-    throw new Error("Agent Exchange authentication was not advertised");
+    throw failure("Agent Exchange authentication was not advertised");
 };
 
 const prepare = async (
@@ -293,7 +296,7 @@ const prepare = async (
       method: "POST",
     }),
   );
-  if (!response.ok) throw new Error("protected preparation failed");
+  if (!response.ok) throw failure("protected preparation failed");
   if (
     response.headers.get("content-type")?.split(";", 1)[0]?.trim() !==
       AGENT_EXCHANGE_PREPARATION_MEDIA_TYPE ||
@@ -302,17 +305,17 @@ const prepare = async (
       ?.split(",")
       .some((value) => value.trim().toLowerCase() === "no-store")
   )
-    throw new Error("preparation response protections were incomplete");
+    throw failure("preparation response protections were incomplete");
   const value = await boundedBody(
     response,
     target.maxResponseBytes ?? MAXIMUM_BODY_BYTES,
   );
   if (!isRecord(value) || Object.keys(value).some((key) => key !== "reference"))
-    throw new Error("preparation response shape was rejected");
+    throw failure("preparation response shape was rejected");
   const expected = toA2aAgentExchangeReference(request);
   const actual = parseReference(value.reference, request.exchangeId);
   if (!sameReference(actual, expected))
-    throw new Error("prepared reference did not exactly match the request");
+    throw failure("prepared reference did not exactly match the request");
   return actual;
 };
 
@@ -343,6 +346,8 @@ const a2aCall = async (
       method: "POST",
     }),
   );
+  // A body that isn't bounded JSON is judged by the check as no body (a
+  // rejection may have none at all).
   const value = await boundedBody(
     response,
     target.maxResponseBytes ?? MAXIMUM_BODY_BYTES,
@@ -353,7 +358,7 @@ const a2aCall = async (
 const assertRejected = (response: Response, value: unknown) => {
   if (!response.ok) return;
   if (isRecord(value) && isRecord(value.error)) return;
-  throw new Error("request was not rejected");
+  throw failure("request was not rejected");
 };
 
 const markers = (
@@ -398,7 +403,7 @@ const assertRedacted = (
       .flatMap(markerRepresentations)
       .some((marker) => serialized.includes(marker))
   )
-    throw new Error("protected request data crossed the A2A boundary");
+    throw failure("protected request data crossed the A2A boundary");
 };
 
 const executePrepared = async (
@@ -430,18 +435,18 @@ const executePrepared = async (
     }),
   );
   if (!response.ok || !isRecord(value) || !isRecord(value.result))
-    throw new Error("prepared A2A execution failed");
+    throw failure("prepared A2A execution failed");
   if (
     response.headers.get("content-type")?.split(";", 1)[0]?.trim() !==
     "application/json"
   )
-    throw new Error("prepared A2A response media type was invalid");
+    throw failure("prepared A2A response media type was invalid");
   const task = isRecord(value.result.task) ? value.result.task : undefined;
   if (!task || task.contextId !== request.exchangeId)
-    throw new Error("prepared A2A task was invalid");
+    throw failure("prepared A2A task was invalid");
   const status = isRecord(task.status) ? task.status : undefined;
   if (status?.state !== "TASK_STATE_COMPLETED")
-    throw new Error("prepared A2A task did not complete");
+    throw failure("prepared A2A task did not complete");
   assertRedacted(value, markers(request, target.additionalSensitiveMarkers));
   return {
     a2aEndpoint: discovery.a2aEndpoint,
@@ -452,6 +457,19 @@ const executePrepared = async (
   };
 };
 
+/* The checks' own failures carry messages this package wrote. Anything else
+ * (the network, a custom fetch) is described by its name only: a message from
+ * outside could carry a header or a token. */
+const OWN_FAILURE = Symbol.for("@absolutejs/agent-exchange-a2a-conformance");
+const UNREACHABLE = new Set(["AbortError", "TimeoutError", "TypeError"]);
+const ownMessage = (error: unknown) =>
+  error instanceof Error && Reflect.get(error, OWN_FAILURE) === true
+    ? error.message
+    : `${error instanceof Error ? error.name : "unknown"} error`;
+
+const failure = (message: string) =>
+  Object.assign(new Error(message), { [OWN_FAILURE]: true });
+
 const finding = async (
   check: AgentExchangeA2aConformanceCheck,
   evaluate: () => Promise<void> | void,
@@ -460,12 +478,16 @@ const finding = async (
     await evaluate();
     return Object.freeze({ check, passed: true });
   } catch (error) {
-    return Object.freeze({
-      check,
-      detail:
-        error instanceof Error ? error.message : "conformance check failed",
-      passed: false,
-    });
+    if (error instanceof Error && Reflect.get(error, OWN_FAILURE) === true)
+      return Object.freeze({ check, detail: error.message, passed: false });
+    if (error instanceof Error && UNREACHABLE.has(error.name))
+      return Object.freeze({
+        check,
+        detail: `inconclusive: the target couldn't be reached (${error.name})`,
+        inconclusive: true,
+        passed: false,
+      });
+    return Object.freeze({ check, detail: ownMessage(error), passed: false });
   }
 };
 
@@ -473,7 +495,7 @@ export const evaluateAgentExchangeA2aConformance = async (
   target: AgentExchangeA2aConformanceTarget,
 ): Promise<AgentExchangeA2aConformanceReport> => {
   if (target.acknowledgeExecution !== "sandbox-only")
-    throw new Error("A2A conformance may run only against a sandbox target");
+    throw failure("A2A conformance may run only against a sandbox target");
   let discovery: Discovery | undefined;
   let execution: PreparedExecution | undefined;
   const findings: AgentExchangeA2aConformanceFinding[] = [];
@@ -485,13 +507,13 @@ export const evaluateAgentExchangeA2aConformance = async (
   );
   findings.push(
     await finding("profile", () => {
-      if (!discovery) throw new Error("discovery prerequisite failed");
+      if (!discovery) throw failure("discovery prerequisite failed");
       assertProfile(discovery);
     }),
   );
   findings.push(
     await finding("authentication-before-parsing", async () => {
-      if (!discovery) throw new Error("discovery prerequisite failed");
+      if (!discovery) throw failure("discovery prerequisite failed");
       const response = await fetchRequest(
         target,
         new Request(discovery.a2aEndpoint, {
@@ -504,7 +526,7 @@ export const evaluateAgentExchangeA2aConformance = async (
         }),
       );
       if (response.status !== 401 && response.status !== 403)
-        throw new Error("A2A parsed an unauthenticated request");
+        throw failure("A2A parsed an unauthenticated request");
       const preparation = await fetchRequest(
         target,
         new Request(discovery.preparationEndpoint, {
@@ -516,12 +538,12 @@ export const evaluateAgentExchangeA2aConformance = async (
         }),
       );
       if (preparation.status !== 401 && preparation.status !== 403)
-        throw new Error("preparation parsed an unauthenticated request");
+        throw failure("preparation parsed an unauthenticated request");
     }),
   );
   findings.push(
     await finding("credential-separation", async () => {
-      if (!discovery) throw new Error("discovery prerequisite failed");
+      if (!discovery) throw failure("discovery prerequisite failed");
       const request = await target.createRequest("credential-separation");
       const wrongPreparation = await fetchRequest(
         target,
@@ -539,7 +561,7 @@ export const evaluateAgentExchangeA2aConformance = async (
         }),
       );
       if (wrongPreparation.status !== 401 && wrongPreparation.status !== 403)
-        throw new Error("preparation accepted the A2A credential");
+        throw failure("preparation accepted the A2A credential");
       const wrongA2a = await fetchRequest(
         target,
         new Request(discovery.a2aEndpoint, {
@@ -556,12 +578,12 @@ export const evaluateAgentExchangeA2aConformance = async (
         }),
       );
       if (wrongA2a.status !== 401 && wrongA2a.status !== 403)
-        throw new Error("A2A accepted the preparation credential");
+        throw failure("A2A accepted the preparation credential");
     }),
   );
   findings.push(
     await finding("negotiation", async () => {
-      if (!discovery) throw new Error("discovery prerequisite failed");
+      if (!discovery) throw failure("discovery prerequisite failed");
       const request = await target.createRequest("negotiation");
       await prepare(
         target,
@@ -590,20 +612,20 @@ export const evaluateAgentExchangeA2aConformance = async (
   );
   findings.push(
     await finding("prepared-execution", async () => {
-      if (!discovery) throw new Error("discovery prerequisite failed");
+      if (!discovery) throw failure("discovery prerequisite failed");
       execution = await executePrepared(target, discovery);
     }),
   );
   findings.push(
     await finding("task-redaction", async () => {
-      if (!execution) throw new Error("execution prerequisite failed");
+      if (!execution) throw failure("execution prerequisite failed");
       const protectedMarkers = markers(
         execution.request,
         target.additionalSensitiveMarkers,
       );
       const taskId = execution.task.id;
       if (typeof taskId !== "string" || taskId.length === 0)
-        throw new Error("completed task did not have an identifier");
+        throw failure("completed task did not have an identifier");
       const result = await a2aCall(
         target,
         execution.a2aEndpoint,
@@ -616,13 +638,13 @@ export const evaluateAgentExchangeA2aConformance = async (
         }),
       );
       if (!result.response.ok || !isRecord(result.value))
-        throw new Error("completed task could not be retrieved");
+        throw failure("completed task could not be retrieved");
       assertRedacted(result.value, protectedMarkers);
     }),
   );
   findings.push(
     await finding("replay-convergence", async () => {
-      if (!execution) throw new Error("execution prerequisite failed");
+      if (!execution) throw failure("execution prerequisite failed");
       const result = await a2aCall(
         target,
         execution.a2aEndpoint,
@@ -640,7 +662,7 @@ export const evaluateAgentExchangeA2aConformance = async (
         ? result.value.result.task
         : undefined;
       if (!isRecord(task) || task.id !== execution.task.id)
-        throw new Error("replayed task created a different successful result");
+        throw failure("replayed task created a different successful result");
       assertRedacted(
         result.value,
         markers(execution.request, target.additionalSensitiveMarkers),
@@ -659,7 +681,7 @@ export const assertAgentExchangeA2aConformance = async (
 ) => {
   const report = await evaluateAgentExchangeA2aConformance(target);
   if (!report.conformant)
-    throw new Error(
+    throw failure(
       `Agent Exchange A2A conformance failed: ${report.findings
         .filter((candidate) => !candidate.passed)
         .map((candidate) => candidate.check)

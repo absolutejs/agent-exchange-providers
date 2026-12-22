@@ -4,6 +4,10 @@ import type {
   AgentExchangeStandingMandateDraft,
 } from "@absolutejs/agent-exchange";
 import { agentExchangeMandateApprovalChallenge } from "@absolutejs/agent-exchange";
+import {
+  recordAgentExchangeProblem,
+  watchAgentExchangeCalls,
+} from "@absolutejs/agent-exchange/health";
 import type {
   WebAuthnAdapter,
   WebAuthnCredentialStore,
@@ -134,6 +138,12 @@ export const createWebAuthnAgentExchangeApprovalProvider = (
   const rpId = options.rpId.toLowerCase();
   assertRpId(origin, rpId, allowInsecureLocalhost);
   const now = options.now ?? Date.now;
+  // A database failure here is the credential store's, not the passkey's.
+  const credentialStore = watchAgentExchangeCalls(
+    "approval",
+    options.credentialStore,
+    { prefix: "credential-store." },
+  );
 
   const resolveOwnedCredentials = async (
     request: AgentExchangeRequest,
@@ -141,8 +151,7 @@ export const createWebAuthnAgentExchangeApprovalProvider = (
   ) => {
     const userId = await options.resolveUserId({ request, subject });
     if (typeof userId !== "string" || userId.length === 0) return fail();
-    const credentials =
-      await options.credentialStore.listCredentialsByUser(userId);
+    const credentials = await credentialStore.listCredentialsByUser(userId);
     if (credentials.length === 0 || credentials.length > MAX_CREDENTIALS)
       return fail();
     return { credentials, userId };
@@ -166,7 +175,7 @@ export const createWebAuthnAgentExchangeApprovalProvider = (
         rpId,
         userVerification: "required",
       });
-      if (generated.challenge !== challenge) return fail();
+      if (generated.challenge !== challenge) return adapterMismatch();
       return { challenge, options: generated.options };
     },
 
@@ -209,18 +218,12 @@ export const createWebAuthnAgentExchangeApprovalProvider = (
         requireUserVerification: true,
         response,
       });
-      if (
-        !result.verified ||
-        result.newCounter === undefined ||
-        !Number.isSafeInteger(result.newCounter) ||
-        result.newCounter < credential.counter
-      ) {
-        return fail();
-      }
+      if (!result.verified) return fail();
+      const counter = verifiedCounter(result.newCounter, credential.counter);
 
-      await options.credentialStore.saveCredential({
+      await credentialStore.saveCredential({
         ...credential,
-        counter: result.newCounter,
+        counter,
         lastUsedAt: now(),
       });
       return {
@@ -234,6 +237,32 @@ export const createWebAuthnAgentExchangeApprovalProvider = (
   };
 };
 
+/* The WebAuthn adapter answered with options for another challenge: the
+ * adapter is broken, not the person. Approval is judged on infrastructure
+ * only, so this is recorded here. */
+const adapterMismatch = (): never => {
+  recordAgentExchangeProblem("approval", "adapter", "invalid");
+  return fail();
+};
+
+/* A verified assertion whose counter is missing or went backwards: the
+ * adapter is broken, or the passkey may have been cloned. Refused either way,
+ * and recorded, since a refusal alone counts as the provider working. */
+const verifiedCounter = (
+  newCounter: number | undefined,
+  stored: number,
+): number => {
+  if (newCounter === undefined || !Number.isSafeInteger(newCounter)) {
+    recordAgentExchangeProblem("approval", "adapter", "invalid");
+    return fail();
+  }
+  if (newCounter < stored) {
+    recordAgentExchangeProblem("approval", "counter", "rejected");
+    return fail();
+  }
+  return newCounter;
+};
+
 export const createWebAuthnAgentExchangeMandateApprovalProvider = (
   options: WebAuthnAgentExchangeMandateApprovalProviderOptions,
 ): AgentExchangeMandateApprovalProvider => {
@@ -243,6 +272,12 @@ export const createWebAuthnAgentExchangeMandateApprovalProvider = (
   const rpId = options.rpId.toLowerCase();
   assertRpId(origin, rpId, allowInsecureLocalhost);
   const now = options.now ?? Date.now;
+  // A database failure here is the credential store's, not the passkey's.
+  const credentialStore = watchAgentExchangeCalls(
+    "approval",
+    options.credentialStore,
+    { prefix: "credential-store." },
+  );
 
   const resolveOwnedCredentials = async (
     draft: AgentExchangeStandingMandateDraft,
@@ -250,8 +285,7 @@ export const createWebAuthnAgentExchangeMandateApprovalProvider = (
   ) => {
     const userId = await options.resolveUserId({ draft, subject });
     if (typeof userId !== "string" || userId.length === 0) return fail();
-    const credentials =
-      await options.credentialStore.listCredentialsByUser(userId);
+    const credentials = await credentialStore.listCredentialsByUser(userId);
     if (credentials.length === 0 || credentials.length > MAX_CREDENTIALS)
       return fail();
     return { credentials, userId };
@@ -273,71 +307,72 @@ export const createWebAuthnAgentExchangeMandateApprovalProvider = (
       return fail();
   };
 
-  return {
-    begin: async (input) => {
-      await assertBound(input);
-      const { credentials } = await resolveOwnedCredentials(
-        input.draft,
-        input.subject,
-      );
-      const generated = await options.adapter.createAuthenticationOptions({
-        allowCredentials: credentials.map(({ credentialId, transports }) => ({
-          id: credentialId,
-          ...(transports === undefined ? {} : { transports }),
-        })),
-        challenge: input.challenge,
-        rpId,
-        userVerification: "required",
-      });
-      if (generated.challenge !== input.challenge) return fail();
-      return { challenge: input.challenge, options: generated.options };
+  // Nothing in Agent Exchange wraps a mandate approval provider, so it
+  // records itself; a person cancelling or failing a passkey is an answer.
+  return watchAgentExchangeCalls(
+    "approval",
+    {
+      begin: async (input) => {
+        await assertBound(input);
+        const { credentials } = await resolveOwnedCredentials(
+          input.draft,
+          input.subject,
+        );
+        const generated = await options.adapter.createAuthenticationOptions({
+          allowCredentials: credentials.map(({ credentialId, transports }) => ({
+            id: credentialId,
+            ...(transports === undefined ? {} : { transports }),
+          })),
+          challenge: input.challenge,
+          rpId,
+          userVerification: "required",
+        });
+        if (generated.challenge !== input.challenge) return adapterMismatch();
+        return { challenge: input.challenge, options: generated.options };
+      },
+      verify: async (input) => {
+        await assertBound(input);
+        const { credentials, userId } = await resolveOwnedCredentials(
+          input.draft,
+          input.subject,
+        );
+        const credentialId = responseCredentialId(input.response);
+        const credential = credentials.find(
+          (value) => value.credentialId === credentialId,
+        );
+        if (credential === undefined || credential.userId !== userId)
+          return fail();
+        const result = await options.adapter.verifyAuthentication({
+          credential: {
+            counter: credential.counter,
+            credentialId: credential.credentialId,
+            publicKey: credential.publicKey,
+            ...(credential.transports === undefined
+              ? {}
+              : { transports: credential.transports }),
+          },
+          expectedChallenge: input.challenge,
+          expectedOrigin,
+          expectedRPID: rpId,
+          requireUserVerification: true,
+          response: input.response,
+        });
+        if (!result.verified) return fail();
+        const counter = verifiedCounter(result.newCounter, credential.counter);
+        await credentialStore.saveCredential({
+          ...credential,
+          counter,
+          lastUsedAt: now(),
+        });
+        return {
+          credentialId,
+          rpId,
+          subject: input.subject,
+          userVerified: true,
+          verifierOrigin: expectedOrigin,
+        };
+      },
     },
-    verify: async (input) => {
-      await assertBound(input);
-      const { credentials, userId } = await resolveOwnedCredentials(
-        input.draft,
-        input.subject,
-      );
-      const credentialId = responseCredentialId(input.response);
-      const credential = credentials.find(
-        (value) => value.credentialId === credentialId,
-      );
-      if (credential === undefined || credential.userId !== userId)
-        return fail();
-      const result = await options.adapter.verifyAuthentication({
-        credential: {
-          counter: credential.counter,
-          credentialId: credential.credentialId,
-          publicKey: credential.publicKey,
-          ...(credential.transports === undefined
-            ? {}
-            : { transports: credential.transports }),
-        },
-        expectedChallenge: input.challenge,
-        expectedOrigin,
-        expectedRPID: rpId,
-        requireUserVerification: true,
-        response: input.response,
-      });
-      if (
-        !result.verified ||
-        result.newCounter === undefined ||
-        !Number.isSafeInteger(result.newCounter) ||
-        result.newCounter < credential.counter
-      )
-        return fail();
-      await options.credentialStore.saveCredential({
-        ...credential,
-        counter: result.newCounter,
-        lastUsedAt: now(),
-      });
-      return {
-        credentialId,
-        rpId,
-        subject: input.subject,
-        userVerified: true,
-        verifierOrigin: expectedOrigin,
-      };
-    },
-  };
+    { infrastructureOnly: ["begin", "verify"], prefix: "mandate." },
+  );
 };

@@ -3,6 +3,11 @@ import {
   type AgentExchangeRequest,
   type SensitiveValueSinkResult,
 } from "@absolutejs/agent-exchange";
+import {
+  agentExchangeFailure,
+  recordAgentExchangeCall,
+  recordAgentExchangeProblem,
+} from "@absolutejs/agent-exchange/health";
 
 const MAX_IDENTIFIER_BYTES = 512;
 const encoder = new TextEncoder();
@@ -127,30 +132,62 @@ export const createAgentExchangeDestinationRegistry = (
           input.request.secretKind,
         ),
       );
+      // No adapter for what was asked: the app's routes don't cover it.
       if (adapter === undefined)
-        throw new Error("Agent Exchange destination is unavailable");
+        throw agentExchangeFailure(
+          "invalid",
+          "Agent Exchange destination is unavailable",
+        );
 
       const isolatedPlaintext = Uint8Array.from(input.plaintext);
+      const key = `destination:${adapter.descriptor.id}`;
       try {
-        const result = await adapter.submit({
-          plaintext: isolatedPlaintext,
-          request: input.request,
-          tenantId: input.tenantId,
-        });
+        // Each adapter is judged by itself in the sink series. A leak is
+        // recorded once, under leaks; any other unusable answer is invalid.
+        let leaked = false;
+        const result = await recordAgentExchangeCall(
+          "sink",
+          key,
+          () =>
+            adapter.submit({
+              plaintext: isolatedPlaintext,
+              request: input.request,
+              tenantId: input.tenantId,
+            }),
+          (answer) => {
+            leaked = containsSensitiveValue(answer, isolatedPlaintext);
+            return (
+              leaked ||
+              (answer.status === "submitted" &&
+                (answer.reference === undefined ||
+                  boundedIdentifier(answer.reference)))
+            );
+          },
+        );
+        if (leaked) {
+          recordAgentExchangeProblem("leaks", key, "leak");
+          throw new Error("Destination adapter returned an unsafe result");
+        }
         if (
           result.status !== "submitted" ||
           (result.reference !== undefined &&
-            !boundedIdentifier(result.reference)) ||
-          containsSensitiveValue(result, isolatedPlaintext)
+            !boundedIdentifier(result.reference))
         )
-          throw new Error("Destination adapter returned an unsafe result");
+          throw agentExchangeFailure(
+            "invalid",
+            "Destination adapter returned an unsafe result",
+          );
         return Object.freeze(
           result.reference === undefined
             ? { status: "submitted" as const }
             : { reference: result.reference, status: "submitted" as const },
         );
-      } catch {
-        throw new Error("Agent Exchange destination submission failed");
+      } catch (error) {
+        // The message stays fixed; the adapter's error rides along as the
+        // cause so health can tell a refused key from an outage.
+        throw new Error("Agent Exchange destination submission failed", {
+          cause: error,
+        });
       } finally {
         isolatedPlaintext.fill(0);
       }

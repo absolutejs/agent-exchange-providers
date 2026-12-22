@@ -1,6 +1,6 @@
 {
   "name": "@absolutejs/agent-exchange-mandate-stores",
-  "version": "0.2.3",
+  "version": "0.2.4",
   "description": "Atomic PostgreSQL and Redis stores for Agent Exchange standing mandates.",
   "type": "module",
   "license": "Apache-2.0",

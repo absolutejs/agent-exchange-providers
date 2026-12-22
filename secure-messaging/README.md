@@ -56,3 +56,12 @@ the exchange ID as their downstream idempotency key so a crash immediately
 before that commit remains safe.
 
 Licensed under Apache-2.0.
+
+## Health
+
+The transport and handler record into `agent_exchange_messaging` (from
+`@absolutejs/agent-exchange/health`): the receipt store (`receipts.get`,
+`receipts.save`), route resolution and sends. A send that takes longer than
+`sendTimeoutMs` (default 30 s, never past the exchange's expiry) is a timeout.
+A receipt or route that can't belong to the exchange is invalid, and no
+receipt before expiry reaches `agent_exchange_delivery` as a timeout.
