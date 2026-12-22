@@ -27,9 +27,9 @@ test("stores called directly are recorded; a caller's mistake is not the databas
     },
     tenantId: "a",
   });
-  await expect(store.getReceipt("exchange-1")).rejects.toThrow();
+  await expect(store.getReceiptDigest("exchange-1")).rejects.toThrow();
   expect(await run("agent_exchange_store")).toMatchObject({
-    observed: { failing: ["getReceipt"] },
+    observed: { failing: ["getReceiptDigest"] },
     status: "warn",
   });
   await expect(

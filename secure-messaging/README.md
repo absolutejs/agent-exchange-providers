@@ -65,3 +65,7 @@ The transport and handler record into `agent_exchange_messaging` (from
 `sendTimeoutMs` (default 30 s, never past the exchange's expiry) is a timeout.
 A receipt or route that can't belong to the exchange is invalid, and no
 receipt before expiry reaches `agent_exchange_delivery` as a timeout.
+
+## Migration to 0.3.0
+
+Upgrade both ends together to wire contract 3. Drain v2 messages and quarantine old receipts. Supply authorizeReceipt to check the conversation and sender credential against the independently prepared request and both devices. Require a protected store and live consent. The synthetic mode is only for offline tests. See the Agent Exchange 0.8 migration guide for review and recovery.

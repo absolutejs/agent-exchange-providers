@@ -5,6 +5,26 @@
 		{
 			"changes": [
 				{
+					"kind": "breaking",
+					"migration": {
+						"instruction": "Supply a trusted guard, durable Reliability ledger and current store.available check. Treat old claims as blocked. Reconcile started work before migration.",
+						"manual": true
+					},
+					"summary": "Migrate to verified Exchange requests and protected delivery evidence.",
+					"symbols": [
+						"createTokenConfinedBroker",
+						"TokenConfinedBrokerStore",
+						"TokenConfinedProviderExecutor",
+						"TokenConfinedBrokerReceipt"
+					]
+				}
+			],
+			"date": "2026-12-22",
+			"version": "0.5.0"
+		},
+		{
+			"changes": [
+				{
 					"kind": "fixed",
 					"summary": "Test compatibility with Agent Exchange 0.7 and the Agency 0.9 stack."
 				}

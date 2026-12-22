@@ -1,3 +1,16 @@
+const protectedRows = new Map<string, string>();
+const codec = {
+  async seal(value: string, context: string) {
+    const id = crypto.randomUUID();
+    protectedRows.set(context + id, value);
+    return id;
+  },
+  async open(id: string, context: string) {
+    const value = protectedRows.get(context + id);
+    if (!value) throw Error();
+    return value;
+  },
+};
 import type { AgentExchangeReceipt } from "@absolutejs/agent-exchange";
 import { describe, expect, test } from "bun:test";
 import {
@@ -13,6 +26,7 @@ import {
 const now = 1_800_000_000_000;
 const expiresAt = now + 60_000;
 const receipt = (completedAt = now + 1): AgentExchangeReceipt => ({
+  requestDigest: "a".repeat(64),
   assurance: {
     approval: "standing-mandate",
     credential: "token-confined-broker",
@@ -68,6 +82,7 @@ test("Redis hashes tenant and exchange IDs and saves with one Lua operation", as
     get: async () => stored,
   };
   const store = createRedisAgentExchangeReceiptStore({
+    codec,
     client,
     tenantId: "tenant-private",
   });
@@ -115,6 +130,7 @@ test("PostgreSQL uses tenant-scoped atomic upsert and bounded cleanup", async ()
     },
   };
   const store = createPostgresAgentExchangeReceiptStore({
+    codec,
     client,
     tenantId: "tenant-private",
   });
@@ -129,7 +145,7 @@ test("PostgreSQL uses tenant-scoped atomic upsert and bounded cleanup", async ()
   expect(queries[0]?.text).toContain("RETURNING");
   expect(queries[0]?.values[0]).not.toBe("tenant-private");
   expect(queries[0]?.values[1]).not.toBe("exchange-1");
-  expect(queries[2]?.values).toEqual([now, 50]);
+  expect(queries[2]?.values).toEqual([now, 50, queries[0]?.values[0]]);
   expect(AGENT_EXCHANGE_RECEIPT_POSTGRES_MIGRATION).toContain(
     "PRIMARY KEY (tenant_digest, exchange_digest)",
   );
@@ -143,6 +159,7 @@ test("rejects expired writes and malformed durable records", async () => {
     memory.save({ expiresAt: now, now, receipt: receipt() }),
   ).rejects.toThrow("receipt store failed");
   const redis = createRedisAgentExchangeReceiptStore({
+    codec,
     client: { eval: async () => "saved", get: async () => "{bad" },
     tenantId: "tenant-a",
   });
@@ -159,3 +176,88 @@ test("shipped PostgreSQL migration matches the exported repeatable SQL", async (
   expect(shipped).toContain("CREATE TABLE IF NOT EXISTS");
   expect(shipped).toContain("CREATE INDEX IF NOT EXISTS");
 });
+
+test.skipIf(
+  !process.env.AGENT_EXCHANGE_TEST_REDIS_URL ||
+    !process.env.AGENT_EXCHANGE_TEST_DATABASE_URL,
+)(
+  "protected receipts survive retries and reject old records in both databases",
+  async () => {
+    const { RedisClient, SQL } = await import("bun");
+    const { AGENT_EXCHANGE_RECEIPT_POSTGRES_MIGRATION } =
+      await import("../src");
+    const redis = new RedisClient(process.env.AGENT_EXCHANGE_TEST_REDIS_URL!);
+    const db = new SQL(process.env.AGENT_EXCHANGE_TEST_DATABASE_URL!, {
+      max: 1,
+    });
+    const schema = "receipts_" + crypto.randomUUID().replaceAll("-", "");
+    let redisKey = "";
+    try {
+      await db.unsafe("CREATE SCHEMA " + schema);
+      await db.unsafe("SET search_path TO " + schema);
+      await db.unsafe(AGENT_EXCHANGE_RECEIPT_POSTGRES_MIGRATION);
+      const sql: AgentExchangeReceiptPostgresClient = {
+        async query<Row>(text: string, values: readonly unknown[]) {
+          const rows = await db.unsafe(text, [...values]);
+          return { rows: [...rows] as Row[], rowCount: rows.count };
+        },
+      };
+      const tenantId = crypto.randomUUID();
+      const pg = createPostgresAgentExchangeReceiptStore({
+        tenantId,
+        client: sql,
+        codec,
+      });
+      const cache = createRedisAgentExchangeReceiptStore({
+        tenantId,
+        client: {
+          get: (key) => redis.get(key),
+          eval: (script, keys, args) => {
+            redisKey = keys[0]!;
+            return redis.send("EVAL", [
+              script,
+              String(keys.length),
+              ...keys,
+              ...args,
+            ]);
+          },
+        },
+        codec,
+      });
+      const time = Date.now(),
+        input = { receipt: receipt(time), now: time, expiresAt: time + 60000 };
+      const lookup = { exchangeId: "exchange-1", now: time };
+      for (const store of [cache, pg]) {
+        expect(await store.save(input)).toBe("saved");
+        expect(await store.save(input)).toBe("duplicate");
+        expect(await store.save({ ...input, receipt: receipt(time + 1) })).toBe(
+          "conflict",
+        );
+        expect((await store.get(lookup))?.receipt).toEqual(input.receipt);
+      }
+      expect(await redis.get(redisKey)).not.toContain("mandate-1");
+      expect(
+        JSON.stringify(
+          await db.unsafe(
+            "SELECT * FROM absolute_agent_exchange_secure_messaging_receipts",
+          ),
+        ),
+      ).not.toContain("mandate-1");
+      await redis.set(
+        redisKey,
+        JSON.stringify({ receipt: input.receipt, expiresAt: input.expiresAt }),
+      );
+      await db.unsafe(
+        "UPDATE absolute_agent_exchange_secure_messaging_receipts SET receipt_json=$1",
+        [JSON.stringify(input.receipt)],
+      );
+      for (const store of [cache, pg])
+        await expect(store.get(lookup)).rejects.toThrow();
+    } finally {
+      redis.close();
+      await db.unsafe("DROP SCHEMA IF EXISTS " + schema + " CASCADE");
+      await db.close();
+    }
+  },
+  30000,
+);

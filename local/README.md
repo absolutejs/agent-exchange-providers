@@ -39,3 +39,7 @@ never expose envelopes, clipboard reads, mail bodies or tokens as MCP tools.
 `createPostgresLocalDeliveryStore` records its queries for
 `agent_exchange_relay` in `@absolutejs/agent-exchange/health`. Nothing to wire
 up. Requires `@absolutejs/agent-exchange` 0.6.2 or later.
+
+## Migration to 0.3.0
+
+Supply a verified host guard and durable ledger even for clipboard delivery. Recheck remote permission before copying. Replays return the verified receipt without another copy. The synthetic mode is only for offline tests. See the Agent Exchange 0.8 migration guide for review and recovery.

@@ -12,40 +12,40 @@
     },
     "a2a": {
       "name": "@absolutejs/agent-exchange-a2a",
-      "version": "0.4.1",
+      "version": "0.4.2",
       "devDependencies": {
         "@absolutejs/a2a": "0.6.0",
-        "@absolutejs/agent-exchange": "0.7.0",
+        "@absolutejs/agent-exchange": "0.8.0",
         "@absolutejs/changelog": "^0.10.3",
       },
       "peerDependencies": {
         "@absolutejs/a2a": ">=0.5.0 <0.7",
-        "@absolutejs/agent-exchange": ">=0.5.0 <0.8",
+        "@absolutejs/agent-exchange": ">=0.5.0 <0.9",
       },
     },
     "broker": {
       "name": "@absolutejs/agent-exchange-broker",
-      "version": "0.4.1",
+      "version": "0.5.0",
       "devDependencies": {
-        "@absolutejs/agent-exchange": "0.7.0",
+        "@absolutejs/agent-exchange": "0.8.0",
         "@absolutejs/changelog": "^0.10.3",
       },
       "peerDependencies": {
-        "@absolutejs/agent-exchange": ">=0.6.2 <0.8",
+        "@absolutejs/agent-exchange": ">=0.8.0 <0.9",
       },
     },
     "browser": {
       "name": "@absolutejs/agent-exchange-browser",
-      "version": "0.3.4",
+      "version": "0.3.5",
       "devDependencies": {
-        "@absolutejs/agent-exchange": "0.7.0",
+        "@absolutejs/agent-exchange": "0.8.0",
         "@absolutejs/agent-exchange-destinations": "workspace:*",
         "@absolutejs/changelog": "^0.10.3",
         "@types/bun": "^1.3.14",
         "typescript": "^5.9.0",
       },
       "peerDependencies": {
-        "@absolutejs/agent-exchange": ">=0.5.0 <0.8",
+        "@absolutejs/agent-exchange": ">=0.5.0 <0.9",
         "@absolutejs/agent-exchange-destinations": ">=0.3.1 <0.5",
       },
     },
@@ -71,30 +71,30 @@
     },
     "conformance": {
       "name": "@absolutejs/agent-exchange-provider-conformance",
-      "version": "0.4.2",
+      "version": "0.4.3",
       "devDependencies": {
         "@absolutejs/a2a": "0.6.0",
-        "@absolutejs/agent-exchange": "0.7.0",
-        "@absolutejs/agent-exchange-a2a": "0.4.1",
+        "@absolutejs/agent-exchange": "0.8.0",
+        "@absolutejs/agent-exchange-a2a": "0.4.2",
         "@absolutejs/changelog": "^0.10.3",
         "@types/bun": "^1.3.14",
         "typescript": "^5.9.0",
       },
       "peerDependencies": {
-        "@absolutejs/agent-exchange": ">=0.5.0 <0.8",
+        "@absolutejs/agent-exchange": ">=0.5.0 <0.9",
       },
     },
     "destinations": {
       "name": "@absolutejs/agent-exchange-destinations",
-      "version": "0.4.1",
+      "version": "0.4.2",
       "devDependencies": {
-        "@absolutejs/agent-exchange": "0.7.0",
+        "@absolutejs/agent-exchange": "0.8.0",
         "@absolutejs/changelog": "^0.10.3",
         "@types/bun": "^1.3.14",
         "typescript": "^5.9.0",
       },
       "peerDependencies": {
-        "@absolutejs/agent-exchange": ">=0.6.5 <0.8",
+        "@absolutejs/agent-exchange": ">=0.6.5 <0.9",
       },
     },
     "discovery": {
@@ -128,12 +128,12 @@
     },
     "http-destination": {
       "name": "@absolutejs/agent-exchange-http-destination",
-      "version": "0.3.3",
+      "version": "0.3.4",
       "dependencies": {
         "@absolutejs/agent-exchange-destinations": ">=0.3.0 <0.4",
       },
       "devDependencies": {
-        "@absolutejs/agent-exchange": "0.7.0",
+        "@absolutejs/agent-exchange": "0.8.0",
         "@absolutejs/changelog": "^0.10.3",
         "@types/bun": "^1.3.14",
         "typescript": "^5.9.0",
@@ -141,9 +141,9 @@
     },
     "local": {
       "name": "@absolutejs/agent-exchange-local",
-      "version": "0.2.1",
+      "version": "0.3.0",
       "devDependencies": {
-        "@absolutejs/agent-exchange": "0.7.0",
+        "@absolutejs/agent-exchange": "0.8.0",
         "@absolutejs/agent-exchange-destinations": "workspace:*",
         "@absolutejs/changelog": "^0.10.3",
         "@absolutejs/e2ee-webcrypto": "0.3.0",
@@ -151,34 +151,34 @@
         "typescript": "^5.9.0",
       },
       "peerDependencies": {
-        "@absolutejs/agent-exchange": ">=0.6.2 <0.8",
+        "@absolutejs/agent-exchange": ">=0.8.0 <0.9",
         "@absolutejs/e2ee-webcrypto": ">=0.2.1 <0.4",
       },
     },
     "mandate-stores": {
       "name": "@absolutejs/agent-exchange-mandate-stores",
-      "version": "0.2.5",
+      "version": "0.3.0",
       "devDependencies": {
-        "@absolutejs/agent-exchange": "0.7.0",
+        "@absolutejs/agent-exchange": "0.8.0",
         "@absolutejs/changelog": "^0.10.3",
         "@types/bun": "^1.3.14",
         "typescript": "^5.9.0",
       },
       "peerDependencies": {
-        "@absolutejs/agent-exchange": ">=0.5.0 <0.8",
+        "@absolutejs/agent-exchange": ">=0.8.0 <0.9",
       },
     },
     "mandate-webcrypto": {
       "name": "@absolutejs/agent-exchange-mandate-webcrypto",
-      "version": "0.3.1",
+      "version": "0.3.2",
       "devDependencies": {
-        "@absolutejs/agent-exchange": "0.7.0",
+        "@absolutejs/agent-exchange": "0.8.0",
         "@absolutejs/changelog": "^0.10.3",
         "@types/bun": "^1.3.14",
         "typescript": "^5.9.0",
       },
       "peerDependencies": {
-        "@absolutejs/agent-exchange": ">=0.6.5 <0.8",
+        "@absolutejs/agent-exchange": ">=0.6.5 <0.9",
       },
     },
     "microsoft": {
@@ -195,15 +195,15 @@
     },
     "oauth": {
       "name": "@absolutejs/agent-exchange-oauth",
-      "version": "0.4.2",
+      "version": "0.4.3",
       "devDependencies": {
-        "@absolutejs/agent-exchange": "0.7.0",
+        "@absolutejs/agent-exchange": "0.8.0",
         "@absolutejs/changelog": "^0.10.3",
         "@types/bun": "^1.3.14",
         "typescript": "^5.9.0",
       },
       "peerDependencies": {
-        "@absolutejs/agent-exchange": ">=0.6.2 <0.8",
+        "@absolutejs/agent-exchange": ">=0.6.2 <0.9",
       },
     },
     "oauth-stores": {
@@ -237,74 +237,75 @@
     },
     "permissions": {
       "name": "@absolutejs/agent-exchange-permissions",
-      "version": "0.3.1",
+      "version": "0.3.2",
       "devDependencies": {
-        "@absolutejs/agent-exchange": "0.7.0",
-        "@absolutejs/agent-exchange-mandate-stores": "0.2.5",
+        "@absolutejs/agent-exchange": "0.8.0",
+        "@absolutejs/agent-exchange-mandate-stores": "0.3.0",
         "@absolutejs/changelog": "^0.10.3",
         "@types/bun": "^1.3.14",
         "typescript": "^5.9.0",
       },
       "peerDependencies": {
-        "@absolutejs/agent-exchange": ">=0.6.2 <0.8",
+        "@absolutejs/agent-exchange": ">=0.6.2 <0.9",
       },
     },
     "postgres": {
       "name": "@absolutejs/agent-exchange-postgres",
-      "version": "0.2.1",
+      "version": "0.3.0",
       "devDependencies": {
-        "@absolutejs/agent-exchange": "0.7.0",
+        "@absolutejs/agent-exchange": "0.8.0",
         "@absolutejs/agent-exchange-broker": "workspace:*",
         "@absolutejs/changelog": "^0.10.3",
+        "@absolutejs/reliability": "0.2.3",
         "@types/bun": "^1.3.14",
         "typescript": "^5.9.0",
       },
       "peerDependencies": {
-        "@absolutejs/agent-exchange": ">=0.6.5 <0.8",
-        "@absolutejs/agent-exchange-broker": ">=0.3.0 <0.5",
+        "@absolutejs/agent-exchange": ">=0.8.0 <0.9",
+        "@absolutejs/agent-exchange-broker": ">=0.5.0 <0.6",
       },
     },
     "secure-messaging": {
       "name": "@absolutejs/agent-exchange-secure-messaging",
-      "version": "0.2.1",
+      "version": "0.3.0",
       "devDependencies": {
-        "@absolutejs/agent-exchange": "0.7.0",
+        "@absolutejs/agent-exchange": "0.8.0",
         "@absolutejs/changelog": "^0.10.3",
         "@absolutejs/secure-messaging": "0.6.2",
       },
       "peerDependencies": {
-        "@absolutejs/agent-exchange": ">=0.6.5 <0.8",
+        "@absolutejs/agent-exchange": ">=0.8.0 <0.9",
         "@absolutejs/secure-messaging": ">=0.5.1 <0.7",
       },
     },
     "secure-messaging-stores": {
       "name": "@absolutejs/agent-exchange-secure-messaging-stores",
-      "version": "0.1.1",
+      "version": "0.2.0",
       "devDependencies": {
-        "@absolutejs/agent-exchange": "0.7.0",
+        "@absolutejs/agent-exchange": "0.8.0",
         "@absolutejs/agent-exchange-secure-messaging": "workspace:*",
         "@absolutejs/changelog": "^0.10.3",
       },
       "peerDependencies": {
-        "@absolutejs/agent-exchange": ">=0.6.5 <0.8",
-        "@absolutejs/agent-exchange-secure-messaging": ">=0.1.0 <0.3",
+        "@absolutejs/agent-exchange": ">=0.8.0 <0.9",
+        "@absolutejs/agent-exchange-secure-messaging": ">=0.3.0 <0.4",
       },
     },
     "webauthn": {
       "name": "@absolutejs/agent-exchange-webauthn",
-      "version": "0.7.1",
+      "version": "0.7.2",
       "dependencies": {
         "@simplewebauthn/browser": "13.3.0",
       },
       "devDependencies": {
-        "@absolutejs/agent-exchange": "0.7.0",
+        "@absolutejs/agent-exchange": "0.8.0",
         "@absolutejs/auth": "0.113.3",
         "@absolutejs/changelog": "^0.10.3",
         "@types/bun": "^1.3.14",
         "typescript": "^5.9.0",
       },
       "peerDependencies": {
-        "@absolutejs/agent-exchange": ">=0.6.5 <0.8",
+        "@absolutejs/agent-exchange": ">=0.6.5 <0.9",
         "@absolutejs/auth": ">=0.111.0 <0.114",
       },
     },
@@ -314,7 +315,7 @@
 
     "@absolutejs/agency": ["@absolutejs/agency@0.9.0", "", { "dependencies": { "@absolutejs/manifest": "^0.10.0", "typebox": "^1.4.8" }, "peerDependencies": { "@absolutejs/health": ">=0.6.0 <0.8.0", "drizzle-orm": ">=1.0.0-rc.6 <2" }, "optionalPeers": ["@absolutejs/health"] }, "sha512-BUCcPOac2z3e1CG/zlC/Z7YGJQ7H3bGquD1i1s3nyQzTvzqDwIRdbyG9fb1Mx+R0E2kf3CzPoeCTtXBPmq9ByQ=="],
 
-    "@absolutejs/agent-exchange": ["@absolutejs/agent-exchange@0.7.0", "", { "dependencies": { "@absolutejs/a2a": "^0.6.0", "@absolutejs/agency": "^0.9.0", "@absolutejs/e2ee": "^0.8.1", "@absolutejs/manifest": "^0.10.0", "typebox": "^1.4.8" }, "peerDependencies": { "@absolutejs/health": ">=0.6.0 <0.8.0", "drizzle-orm": ">=1.0.0-rc.6 <2" }, "optionalPeers": ["@absolutejs/health"] }, "sha512-67QEEG1X/KvP5WgiSO/WwHDKPooBwy8bCdHi3amUSRDcwNuKicdKg5WCkbdb4mWm5hcb9Nd5dc3R/tAFJiKRdA=="],
+    "@absolutejs/agent-exchange": ["@absolutejs/agent-exchange@0.8.0", "", { "dependencies": { "@absolutejs/a2a": "^0.6.0", "@absolutejs/agency": "^0.9.0", "@absolutejs/e2ee": "^0.8.1", "@absolutejs/manifest": "^0.10.0", "typebox": "^1.4.8" }, "peerDependencies": { "@absolutejs/health": ">=0.6.0 <0.8.0", "drizzle-orm": ">=1.0.0-rc.6 <2" }, "optionalPeers": ["@absolutejs/health"] }, "sha512-6eMKHh/J2X4LijNGcymDzk9Fo+Q8z50NxGQyyuhibT48gzf/n9iz1aQIB+Dvfxuw0lu80AsNhqfhiuYBNcHCpw=="],
 
     "@absolutejs/agent-exchange-a2a": ["@absolutejs/agent-exchange-a2a@workspace:a2a"],
 

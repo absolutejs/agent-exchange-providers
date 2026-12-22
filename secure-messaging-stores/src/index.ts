@@ -73,7 +73,7 @@ DELETE FROM absolute_agent_exchange_secure_messaging_receipts
 WHERE ctid IN (
   SELECT ctid
   FROM absolute_agent_exchange_secure_messaging_receipts
-  WHERE expires_at <= $1
+  WHERE expires_at <= $1 AND tenant_digest = $3
   ORDER BY expires_at
   LIMIT $2
 )
@@ -118,6 +118,7 @@ const objectValue = (value: unknown): Record<string, unknown> => {
 const validateReceipt = (value: unknown): AgentExchangeReceipt => {
   const receipt = objectValue(value);
   exactKeys(receipt, [
+    "requestDigest",
     "assurance",
     "completedAt",
     "consentId",
@@ -146,6 +147,8 @@ const validateReceipt = (value: unknown): AgentExchangeReceipt => {
       (assurance.execution === "general" ||
         assurance.execution === "purpose-bound"));
   if (
+    typeof receipt.requestDigest !== "string" ||
+    !/^[a-f0-9]{64}$/.test(receipt.requestDigest) ||
     !validAssurance ||
     !Number.isSafeInteger(receipt.completedAt) ||
     typeof receipt.consentId !== "string" ||
@@ -177,6 +180,7 @@ const serialize = (receipt: AgentExchangeReceipt) => {
       credential: receipt.assurance.credential,
       execution: receipt.assurance.execution,
     },
+    requestDigest: receipt.requestDigest,
     completedAt: receipt.completedAt,
     consentId: receipt.consentId,
     exchangeId: receipt.exchangeId,
@@ -308,11 +312,65 @@ export const createMemoryAgentExchangeReceiptStore = (options: {
   });
 };
 
+export type ExchangeReceiptCodec = {
+  seal(plaintext: string, context: string): Promise<string>;
+  open(ciphertext: string, context: string): Promise<string>;
+};
+const protection = (options: {
+  tenantId: string;
+  codec: ExchangeReceiptCodec;
+}) => {
+  const { tenantId, codec } = options;
+  if (
+    !codec ||
+    typeof codec.seal !== "function" ||
+    typeof codec.open !== "function"
+  )
+    fail();
+  const context = (id: string, expires: number) =>
+    JSON.stringify(["receipt.v3", tenantId, id, expires]);
+  async function read(value: unknown, id: string, expires: number) {
+    try {
+      if (
+        typeof value !== "string" ||
+        !value.startsWith("v3.") ||
+        encoder.encode(value).length > MAXIMUM_PAYLOAD_BYTES
+      )
+        return corrupt();
+      return deserialize(
+        await codec.open(value.slice(3), context(id, expires)),
+        id,
+      );
+    } catch {
+      return corrupt();
+    }
+  }
+  return {
+    read,
+    async write(receipt: AgentExchangeReceipt, expires: number) {
+      try {
+        const plain = serialize(receipt),
+          id = receipt.exchangeId;
+        const encoded = await codec.seal(plain, context(id, expires));
+        if (typeof encoded !== "string" || !encoded || encoded === plain)
+          return fail();
+        const stored = "v3." + encoded;
+        if (serialize(await read(stored, id, expires)) !== plain) return fail();
+        return stored;
+      } catch {
+        return fail();
+      }
+    },
+  };
+};
+
 export const createRedisAgentExchangeReceiptStore = (options: {
+  readonly codec: ExchangeReceiptCodec;
   readonly client: AgentExchangeReceiptRedisClient;
   readonly keyPrefix?: string;
   readonly tenantId: string;
 }): AgentExchangeSecureMessagingReceiptStore => {
+  const codec = protection(options);
   boundedIdentifier(options.tenantId);
   const prefix = options.keyPrefix ?? "absolute:agent-exchange:sm-receipt:";
   if (prefix.length === 0 || prefix.length > 256) fail();
@@ -322,6 +380,7 @@ export const createRedisAgentExchangeReceiptStore = (options: {
     return `${prefix}${identity.tenantDigest}:${identity.exchangeDigest}`;
   };
   return Object.freeze({
+    protected: true as const,
     get: async ({ exchangeId, now }) => {
       if (!Number.isSafeInteger(now)) fail();
       const stored = await options.client.get(await key(exchangeId));
@@ -330,32 +389,49 @@ export const createRedisAgentExchangeReceiptStore = (options: {
       if ((record.expiresAt as number) <= now) return undefined;
       return Object.freeze({
         expiresAt: record.expiresAt as number,
-        receipt: deserialize(JSON.stringify(record.receipt), exchangeId),
+        receipt: await codec.read(
+          record.receipt,
+          exchangeId,
+          record.expiresAt as number,
+        ),
       });
     },
     save: async ({ expiresAt, now, receipt }) => {
       validateTimes(expiresAt, now);
       const serialized = JSON.stringify({
         expiresAt,
-        receipt: JSON.parse(serialize(receipt)) as unknown,
+        receipt: await codec.write(receipt, expiresAt),
       });
-      return saveResult(
+      const result = saveResult(
         await options.client.eval(
           AGENT_EXCHANGE_RECEIPT_REDIS_SAVE_SCRIPT,
           [await key(receipt.exchangeId)],
           [serialized, String(expiresAt)],
         ),
       );
+      if (result !== "conflict") return result;
+      const previous = await options.client.get(await key(receipt.exchangeId));
+      if (!previous) return "conflict";
+      const record = redisRecord(previous);
+      return record.expiresAt === expiresAt &&
+        serialize(
+          await codec.read(record.receipt, receipt.exchangeId, expiresAt),
+        ) === serialize(receipt)
+        ? "duplicate"
+        : "conflict";
     },
   });
 };
 
 export const createPostgresAgentExchangeReceiptStore = (options: {
+  readonly codec: ExchangeReceiptCodec;
   readonly client: AgentExchangeReceiptPostgresClient;
   readonly tenantId: string;
 }): AgentExchangeReceiptPostgresStore => {
+  const codec = protection(options);
   boundedIdentifier(options.tenantId);
   return Object.freeze({
+    protected: true as const,
     deleteExpired: async ({ batchSize = 1_000, now }) => {
       if (
         !Number.isSafeInteger(now) ||
@@ -369,7 +445,12 @@ export const createPostgresAgentExchangeReceiptStore = (options: {
       const result = await recordAgentExchangeCall(
         "messaging",
         "receipts.deleteExpired",
-        () => options.client.query(POSTGRES_DELETE_EXPIRED, [now, batchSize]),
+        async () =>
+          options.client.query(POSTGRES_DELETE_EXPIRED, [
+            now,
+            batchSize,
+            await digest(options.tenantId),
+          ]),
       );
       return result.rowCount;
     },
@@ -389,12 +470,16 @@ export const createPostgresAgentExchangeReceiptStore = (options: {
       if (typeof stored !== "string") return corrupt();
       return Object.freeze({
         expiresAt: databaseTimestamp(result.rows[0]?.expires_at),
-        receipt: deserialize(stored, exchangeId),
+        receipt: await codec.read(
+          stored,
+          exchangeId,
+          databaseTimestamp(result.rows[0]?.expires_at),
+        ),
       });
     },
     save: async ({ expiresAt, now, receipt }) => {
       validateTimes(expiresAt, now);
-      const serialized = serialize(receipt);
+      const serialized = await codec.write(receipt, expiresAt);
       const identity = await storageIdentity(
         options.tenantId,
         receipt.exchangeId,
@@ -416,7 +501,9 @@ export const createPostgresAgentExchangeReceiptStore = (options: {
       if (row.save_token === saveToken) return "saved";
       if (typeof row.receipt_json !== "string") corrupt();
       return databaseTimestamp(row.expires_at) === expiresAt &&
-        row.receipt_json === serialized
+        serialize(
+          await codec.read(row.receipt_json, receipt.exchangeId, expiresAt),
+        ) === serialize(receipt)
         ? "duplicate"
         : "conflict";
     },

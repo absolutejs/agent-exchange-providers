@@ -46,6 +46,7 @@ databaseTest(
       const outcomes = await Promise.all(
         stores.map((store, index) =>
           store.consume({
+            requestDigest: "a".repeat(64),
             mandateId: "mandate",
             exchangeId: `exchange-${index}`,
             now: 100,
@@ -58,13 +59,42 @@ databaseTest(
       const winner = outcomes.indexOf("consumed");
       expect(
         await stores[0]!.consume({
+          requestDigest: "a".repeat(64),
+          mandateId: "mandate",
+          exchangeId: `exchange-${winner}`,
+          now: 100,
+        }),
+      ).toBe("consumed");
+      expect(
+        await stores[0]!.consume({
+          requestDigest: "b".repeat(64),
           mandateId: "mandate",
           exchangeId: `exchange-${winner}`,
           now: 100,
         }),
       ).toBe("replay");
       expect(
+        await stores[0]!.register({
+          mandateId: "legacy",
+          issuer,
+          expiresAt: 200,
+          maximumUses: 4,
+        }),
+      ).toBe(true);
+      await connections[0]!.unsafe(
+        "UPDATE absolute_agent_exchange_mandates SET consumed_exchange_digests=ARRAY[split_part((SELECT consumed_exchange_digests[1] FROM absolute_agent_exchange_mandates WHERE mandate_id='mandate'),':',1)],use_count=1 WHERE mandate_id='legacy'",
+      );
+      expect(
         await stores[1]!.consume({
+          requestDigest: "a".repeat(64),
+          mandateId: "legacy",
+          exchangeId: `exchange-${winner}`,
+          now: 100,
+        }),
+      ).toBe("replay");
+      expect(
+        await stores[1]!.consume({
+          requestDigest: "a".repeat(64),
           mandateId: "mandate",
           exchangeId: "different",
           now: 100,
@@ -82,6 +112,7 @@ databaseTest(
       ).toBe(true);
       expect(
         await stores[1]!.consume({
+          requestDigest: "a".repeat(64),
           mandateId: "mandate",
           exchangeId: "different",
           now: 100,
@@ -89,6 +120,7 @@ databaseTest(
       ).toBe("revoked");
       expect(
         await stores[0]!.consume({
+          requestDigest: "a".repeat(64),
           mandateId: "mandate",
           exchangeId: "different",
           now: 200,

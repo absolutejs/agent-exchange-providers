@@ -43,6 +43,7 @@ describe("token-confined broker", () => {
   test("fences the credential and permits one tenant-scoped execution", async () => {
     const accesses: string[] = [];
     const broker = createTokenConfinedBroker({
+      guard: "synthetic",
       credentials: {
         resolve: async ({ tenantId }) => {
           expect(tenantId).toBe("tenant-1");
@@ -68,11 +69,13 @@ describe("token-confined broker", () => {
     expect(JSON.stringify(receipt)).not.toContain("provider-bearer-secret");
     await expect(
       broker.execute({ request: request(), tenantId: "tenant-1" }),
-    ).rejects.toThrow("rejected");
+    ).resolves.toEqual(receipt);
+    expect(accesses).toHaveLength(1);
   });
 
   test("does not let a receipt exfiltrate the bearer token", async () => {
     const broker = createTokenConfinedBroker({
+      guard: "synthetic",
       credentials: {
         resolve: async () => ({ accessToken: "provider-bearer-secret" }),
       },
@@ -94,6 +97,7 @@ describe("token-confined broker", () => {
 
   test("accepts an already-verified standing mandate request", async () => {
     const broker = createTokenConfinedBroker({
+      guard: "synthetic",
       credentials: { resolve: async () => ({ accessToken: "secret" }) },
       now: () => 2_000,
       providers: {
@@ -119,6 +123,7 @@ describe("token-confined broker", () => {
 
   test("rejects sender-constrained and policy assurance at this boundary", async () => {
     const broker = createTokenConfinedBroker({
+      guard: "synthetic",
       credentials: { resolve: async () => ({ accessToken: "secret" }) },
       now: () => 2_000,
       providers: {},
@@ -140,4 +145,37 @@ describe("token-confined broker", () => {
       ).rejects.toThrow("rejected");
     }
   });
+});
+
+test("revocation or expiry during credential lookup prevents provider dispatch", async () => {
+  for (const outcome of ["revoked", "expired"]) {
+    const store = createMemoryTokenConfinedBrokerStore();
+    let now = 2000,
+      sends = 0;
+    const broker = createTokenConfinedBroker({
+      guard: "synthetic",
+      store,
+      now: () => now,
+      credentials: {
+        async resolve() {
+          if (outcome === "revoked")
+            await store.revoke({ tenantId: "t", exchangeId: "xchg_1" });
+          else now = 20000;
+          return { accessToken: "test-only-token" };
+        },
+      },
+      providers: {
+        google: {
+          async execute() {
+            sends++;
+            return { status: "submitted" };
+          },
+        },
+      },
+    });
+    await expect(
+      broker.execute({ request: request(), tenantId: "t" }),
+    ).rejects.toThrow();
+    expect(sends).toBe(0);
+  }
 });

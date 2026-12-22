@@ -5,6 +5,24 @@
 		{
 			"changes": [
 				{
+					"kind": "breaking",
+					"migration": {
+						"instruction": "Drain old writers and quarantine v2 records. Require a host codec with authenticated seal and open bound to the supplied tenant, exchange and expiry context. Use a protected key service, rotate keys with read compatibility and never import plaintext as verified.",
+						"manual": true
+					},
+					"summary": "Migrate to verified Exchange requests and protected delivery evidence.",
+					"symbols": [
+						"createPostgresAgentExchangeReceiptStore",
+						"createRedisAgentExchangeReceiptStore"
+					]
+				}
+			],
+			"date": "2026-12-22",
+			"version": "0.2.0"
+		},
+		{
+			"changes": [
+				{
 					"kind": "fixed",
 					"summary": "Test compatibility with Agent Exchange 0.7 and the Agency 0.9 stack."
 				}

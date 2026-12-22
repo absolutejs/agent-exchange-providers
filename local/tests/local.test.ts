@@ -22,6 +22,7 @@ async function fixture(expiresInMs = 60000) {
     subject: "requester",
   };
   const local = await createLocalCodeRecipient({
+    guard: "synthetic",
     requestId: "request",
     requester,
     serviceOrigin: "https://service.example",
@@ -91,14 +92,14 @@ async function fixture(expiresInMs = 60000) {
     },
   };
 }
-test("only the local recipient decrypts; wire and receipt do not disclose the code; replay fails", async () => {
+test("only the local recipient decrypts; wire and receipt do not disclose the code; replay returns the saved receipt", async () => {
   const f = await fixture();
   const wire = encodeLocalDelivery(f.delivery);
   expect(JSON.stringify(wire)).not.toContain("123456");
   const receipt = await f.local.receive(decodeLocalDelivery(wire));
   expect(new TextDecoder().decode(f.copied[0])).toBe("123456");
   expect(JSON.stringify(receipt)).not.toContain("123456");
-  await expect(f.local.receive(f.delivery)).rejects.toThrow();
+  await expect(f.local.receive(f.delivery)).resolves.toEqual(receipt);
   expect(f.copied).toHaveLength(1);
 });
 test("wrong target, changed request context, key substitution and revoked access fail before clipboard", async () => {

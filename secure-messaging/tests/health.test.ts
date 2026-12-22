@@ -68,6 +68,7 @@ const deliver = async (
 ) => {
   let clock = START;
   const transport = createAgentExchangeSecureMessagingTransport({
+    synthetic: true,
     client: {
       send: async (input) => ({
         delivery: "delivered" as const,

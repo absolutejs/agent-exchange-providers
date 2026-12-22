@@ -36,3 +36,7 @@ The stores record themselves into `@absolutejs/agent-exchange/health`
 under the same names the sender, receiver and broker use, so a call is recorded
 once whether it comes through them or straight from your app. Invalid input from
 the caller isn't counted against the database.
+
+## Migration to 0.3.0
+
+Quarantine legacy receipts and broker claims offline. Reuse the tables for digest-only receipt fences. Run Reliability TOOL_LEDGER_SCHEMA_SQL separately and configure protected results for the new execution ledger. The synthetic mode is only for offline tests. See the Agent Exchange 0.8 migration guide for review and recovery.

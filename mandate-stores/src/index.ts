@@ -36,28 +36,25 @@ CREATE INDEX IF NOT EXISTS absolute_agent_exchange_mandates_expiry_idx
 `.trim();
 
 const POSTGRES_CONSUME = `
-WITH updated AS (
-  UPDATE absolute_agent_exchange_mandates
-  SET use_count = use_count + 1,
-      consumed_exchange_digests = array_append(consumed_exchange_digests, $2)
-  WHERE mandate_id = $1
-    AND expires_at > $3
-    AND revoked_at IS NULL
-    AND use_count < maximum_uses
-    AND NOT ($2 = ANY(consumed_exchange_digests))
-  RETURNING 1
-), current AS (
-  SELECT maximum_uses, use_count, consumed_exchange_digests, revoked_at
-  FROM absolute_agent_exchange_mandates
-  WHERE mandate_id = $1 AND expires_at > $3
+WITH current AS MATERIALIZED (
+  SELECT mandate_id, maximum_uses,use_count,revoked_at,consumed_exchange_digests
+  FROM absolute_agent_exchange_mandates WHERE mandate_id=$1 AND expires_at>$3 FOR UPDATE
+), decision AS (
+  SELECT mandate_id, CASE
+   WHEN revoked_at IS NOT NULL THEN 'revoked'
+   WHEN ($2::text || ':' || $4::text) = ANY(consumed_exchange_digests) THEN 'consumed'
+   WHEN EXISTS(SELECT 1 FROM unnest(consumed_exchange_digests) item WHERE split_part(item,':',1)=$2) THEN 'replay'
+   WHEN use_count>=maximum_uses THEN 'exhausted'
+   ELSE 'new' END AS status FROM current
+), updated AS (
+ UPDATE absolute_agent_exchange_mandates m
+ SET use_count = use_count + 1,
+ consumed_exchange_digests = array_append(consumed_exchange_digests,$2::text || ':' || $4::text)
+ FROM decision d WHERE m.mandate_id=d.mandate_id AND d.status='new'
+ RETURNING 1
 )
-SELECT CASE
-  WHEN EXISTS (SELECT 1 FROM updated) THEN 'consumed'
-  WHEN NOT EXISTS (SELECT 1 FROM current) THEN 'unknown'
-  WHEN (SELECT revoked_at FROM current) IS NOT NULL THEN 'revoked'
-  WHEN (SELECT $2 = ANY(consumed_exchange_digests) FROM current) THEN 'replay'
-  WHEN (SELECT use_count FROM current) >= (SELECT maximum_uses FROM current) THEN 'exhausted'
-  ELSE 'unknown'
+SELECT CASE WHEN EXISTS(SELECT 1 FROM updated) THEN 'consumed'
+ ELSE COALESCE((SELECT status FROM decision),'unknown')
 END AS status
 `.trim();
 
@@ -81,10 +78,11 @@ export const createPostgresAgentExchangeMandateStore = (options: {
   readonly client: MandatePostgresClient;
 }): AgentExchangeMandateStore =>
   Object.freeze({
-    consume: async ({ exchangeId, mandateId, now }) => {
+    consume: async ({ requestDigest, exchangeId, mandateId, now }) => {
+      if (!/^[a-f0-9]{64}$/.test(requestDigest)) return "unknown";
       const result = await options.client.query<{ readonly status: unknown }>(
         POSTGRES_CONSUME,
-        [mandateId, await digest(exchangeId), now],
+        [mandateId, await digest(exchangeId), now, requestDigest],
       );
       return consumeResult(result.rows[0]?.status);
     },
@@ -123,11 +121,12 @@ local expires_at = tonumber(redis.call('HGET', KEYS[1], 'expires_at'))
 if not expires_at or expires_at <= tonumber(ARGV[1]) then return 'unknown' end
 if redis.call('HGET', KEYS[1], 'revoked_at') ~= '' then return 'revoked' end
 local use_key = 'exchange:' .. ARGV[2]
-if redis.call('HEXISTS', KEYS[1], use_key) == 1 then return 'replay' end
+local prior=redis.call('HGET',KEYS[1],use_key)
+if prior then if prior == ARGV[3] then return 'consumed' end return 'replay' end
 local uses = tonumber(redis.call('HGET', KEYS[1], 'uses'))
 local maximum_uses = tonumber(redis.call('HGET', KEYS[1], 'maximum_uses'))
 if not uses or not maximum_uses or uses >= maximum_uses then return 'exhausted' end
-redis.call('HSET', KEYS[1], use_key, ARGV[1])
+redis.call('HSET', KEYS[1], use_key, ARGV[3])
 redis.call('HINCRBY', KEYS[1], 'uses', 1)
 return 'consumed'
 `.trim();
@@ -165,14 +164,16 @@ export const createRedisAgentExchangeMandateStore = (options: {
     `${prefix}${await digest(mandateId)}`;
 
   return Object.freeze({
-    consume: async ({ exchangeId, mandateId, now }) =>
-      consumeResult(
-        await options.client.eval(
-          AGENT_EXCHANGE_MANDATE_REDIS_CONSUME_SCRIPT,
-          [await key(mandateId)],
-          [String(now), await digest(exchangeId)],
-        ),
-      ),
+    consume: async ({ requestDigest, exchangeId, mandateId, now }) =>
+      !/^[a-f0-9]{64}$/.test(requestDigest)
+        ? "unknown"
+        : consumeResult(
+            await options.client.eval(
+              AGENT_EXCHANGE_MANDATE_REDIS_CONSUME_SCRIPT,
+              [await key(mandateId)],
+              [String(now), await digest(exchangeId), requestDigest],
+            ),
+          ),
     register: async ({ expiresAt, issuer, mandateId, maximumUses }) =>
       (await options.client.eval(
         AGENT_EXCHANGE_MANDATE_REDIS_REGISTER_SCRIPT,

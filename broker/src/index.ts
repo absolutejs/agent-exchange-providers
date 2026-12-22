@@ -5,6 +5,12 @@ import {
 } from "@absolutejs/agent-exchange/health";
 import {
   containsSensitiveValue,
+  authorizeExchange,
+  createExchangeDispatch,
+  projectExchangeReference,
+  exchangeRequestDigest,
+  type ExchangeExecution,
+  validateAgentExchangeRequest,
   type AgentExchangeRequest,
   type SensitiveValueSinkResult,
 } from "@absolutejs/agent-exchange";
@@ -22,6 +28,10 @@ export type TokenConfinedBrokerClaimResult =
   "claimed" | "completed" | "conflict" | "revoked";
 
 export type TokenConfinedBrokerStore = {
+  readonly available: (scope: {
+    exchangeId: string;
+    tenantId: string;
+  }) => Promise<boolean>;
   readonly claim: (
     claim: TokenConfinedBrokerClaim,
   ) => Promise<TokenConfinedBrokerClaimResult>;
@@ -58,12 +68,14 @@ export type TokenConfinedCredentialResolver = {
 export type TokenConfinedProviderExecutor = {
   readonly execute: (input: {
     readonly accessToken: string;
+    readonly dispatchKey: string;
     readonly request: AgentExchangeRequest;
     readonly tenantId: string;
   }) => Promise<SensitiveValueSinkResult>;
 };
 
 export type TokenConfinedBrokerReceipt = {
+  readonly requestDigest: string;
   readonly assurance: AgentExchangeRequest["assurance"];
   readonly brokerMode: "token-confined-broker";
   readonly completedAt: number;
@@ -106,13 +118,20 @@ const assertRequest = (
     throw new Error("Token-confined broker rejected the request");
 };
 
-export const createTokenConfinedBroker = (options: {
-  readonly credentials: TokenConfinedCredentialResolver;
-  readonly now?: () => number;
-  readonly providers: Readonly<Record<string, TokenConfinedProviderExecutor>>;
-  readonly store: TokenConfinedBrokerStore;
-}) => {
+export const createTokenConfinedBroker = (
+  options: ExchangeExecution<TokenConfinedBrokerReceipt> & {
+    readonly credentials: TokenConfinedCredentialResolver;
+    readonly now?: () => number;
+    readonly providers: Readonly<Record<string, TokenConfinedProviderExecutor>>;
+    readonly store: TokenConfinedBrokerStore;
+  },
+) => {
   const now = options.now ?? Date.now;
+  const dispatch = createExchangeDispatch<TokenConfinedBrokerReceipt>(
+    options,
+    "broker",
+  );
+  const guard = options.guard;
   // Recorded for the agent_exchange_broker health check.
   const store = watchAgentExchangeCalls("broker", options.store, {
     prefix: "store.",
@@ -123,105 +142,187 @@ export const createTokenConfinedBroker = (options: {
       readonly request: AgentExchangeRequest;
       readonly tenantId: string;
     }): Promise<TokenConfinedBrokerReceipt> => {
+      input = structuredClone(input);
       const startedAt = now();
       assertRequest(input.request, input.tenantId, startedAt);
-      const provider = options.providers[input.request.resource.provider];
-      if (provider === undefined)
-        throw new Error("Token-confined broker rejected the request");
-      const claimed = await store.claim({
-        exchangeId: input.request.exchangeId,
-        expiresAt: input.request.expiresAt,
-        provider: input.request.resource.provider,
+      if (guard !== "synthetic" && guard.tenantId !== input.tenantId)
+        throw Error("Token-confined broker rejected the request");
+      const provider = Object.hasOwn(
+        options.providers,
+        input.request.resource.provider,
+      )
+        ? options.providers[input.request.resource.provider]
+        : undefined;
+      if (!provider) throw Error("Token-confined broker rejected the request");
+      const scope = {
         tenantId: input.tenantId,
-      });
-      if (claimed !== "claimed")
-        throw new Error("Token-confined broker rejected the request");
-
-      let token = "";
+        exchangeId: input.request.exchangeId,
+      };
       try {
-        const credential = await recordAgentExchangeCall(
-          "broker",
-          "credentials.resolve",
-          () =>
-            options.credentials.resolve({
-              accountRef: input.request.resource.accountRef,
+        validateAgentExchangeRequest(input.request, {
+          allowInsecureLocalhost: false,
+          maxTtlMs: 300000,
+          now: startedAt,
+        });
+        const requestDigest = await exchangeRequestDigest(input.request);
+        const grant = await authorizeExchange(
+          guard,
+          input.request,
+          "credential",
+          now,
+        );
+        if ((await store.available(scope)) !== true) throw Error();
+        const result = await dispatch(
+          input.request,
+          grant,
+          async (dispatchKey) => {
+            await authorizeExchange(
+              guard,
+              input.request,
+              "credential",
+              now,
+              grant,
+            );
+            const credential = await recordAgentExchangeCall(
+              "broker",
+              "credentials.resolve",
+              () =>
+                options.credentials.resolve({
+                  accountRef: input.request.resource.accountRef,
+                  exchangeId: input.request.exchangeId,
+                  provider: input.request.resource.provider,
+                  subject: input.request.requester.subject,
+                  tenantId: input.tenantId,
+                }),
+              (resolved) => resolved.accessToken.length > 0,
+            );
+            const token = credential.accessToken;
+            if (
+              credential.expiresAt !== undefined &&
+              (!Number.isSafeInteger(credential.expiresAt) ||
+                credential.expiresAt <= now())
+            ) {
+              recordAgentExchangeProblem(
+                "broker",
+                "credentials.resolve",
+                "expired",
+              );
+              throw new Error("credential unavailable");
+            }
+            if (token.length === 0) throw new Error("credential unavailable");
+            const live = await authorizeExchange(
+              guard,
+              input.request,
+              "provider",
+              now,
+              grant,
+            );
+            if (
+              (await store.available(scope)) !== true ||
+              now() >=
+                Math.min(
+                  input.request.expiresAt,
+                  grant.expiresAt,
+                  live.expiresAt,
+                  credential.expiresAt ?? Infinity,
+                )
+            )
+              throw Error();
+            const providerKey = `provider.${input.request.resource.provider}`;
+            const submitted = await recordAgentExchangeCall(
+              "broker",
+              providerKey,
+              () =>
+                provider.execute({
+                  accessToken: token,
+                  dispatchKey,
+                  request: structuredClone(input.request),
+                  tenantId: input.tenantId,
+                }),
+              (result) => result.status === "submitted",
+            );
+            if (
+              containsSensitiveValue(submitted, new TextEncoder().encode(token))
+            ) {
+              recordAgentExchangeProblem("leaks", "broker result", "leak");
+              throw new Error("unsafe provider result");
+            }
+            if (submitted.status !== "submitted")
+              throw new Error("unsafe provider result");
+            const completedAt = now();
+            if (completedAt >= input.request.expiresAt)
+              throw new Error("request expired");
+            const receipt: TokenConfinedBrokerReceipt = Object.freeze({
+              assurance: input.request.assurance,
+              requestDigest,
+              brokerMode: "token-confined-broker",
+              completedAt,
               exchangeId: input.request.exchangeId,
+              maximumUses: 1,
+              modelObservedSecret: false,
+              processingMode: "tool-confined",
               provider: input.request.resource.provider,
-              subject: input.request.requester.subject,
+              ...projectExchangeReference(
+                guard,
+                input.request,
+                submitted.reference,
+              ),
+              status: "submitted",
               tenantId: input.tenantId,
-            }),
-          (resolved) => resolved.accessToken.length > 0,
-        );
-        token = credential.accessToken;
-        if (
-          credential.expiresAt !== undefined &&
-          credential.expiresAt <= now()
-        ) {
-          recordAgentExchangeProblem(
-            "broker",
-            "credentials.resolve",
-            "expired",
-          );
-          throw new Error("credential unavailable");
-        }
-        if (token.length === 0) throw new Error("credential unavailable");
-        const providerKey = `provider.${input.request.resource.provider}`;
-        const submitted = await recordAgentExchangeCall(
-          "broker",
-          providerKey,
-          () =>
-            provider.execute({
-              accessToken: token,
-              request: input.request,
-              tenantId: input.tenantId,
-            }),
-          (result) => result.status === "submitted",
+            });
+            if (
+              containsSensitiveValue(receipt, new TextEncoder().encode(token))
+            )
+              throw Error();
+            return receipt;
+          },
         );
         if (
-          containsSensitiveValue(submitted, new TextEncoder().encode(token))
-        ) {
-          recordAgentExchangeProblem("leaks", "broker result", "leak");
-          throw new Error("unsafe provider result");
-        }
-        if (submitted.status !== "submitted")
-          throw new Error("unsafe provider result");
-        const completedAt = now();
-        if (completedAt >= input.request.expiresAt)
-          throw new Error("request expired");
-        const receipt: TokenConfinedBrokerReceipt = Object.freeze({
-          assurance: input.request.assurance,
-          brokerMode: "token-confined-broker",
-          completedAt,
-          exchangeId: input.request.exchangeId,
-          maximumUses: 1,
-          modelObservedSecret: false,
-          processingMode: "tool-confined",
-          provider: input.request.resource.provider,
-          ...(submitted.reference === undefined
-            ? {}
-            : { reference: submitted.reference }),
-          status: "submitted",
-          tenantId: input.tenantId,
-        });
-        if (
-          !(await store.complete({
-            exchangeId: input.request.exchangeId,
-            ...(receipt.reference === undefined
-              ? {}
-              : { reference: receipt.reference }),
-            tenantId: input.tenantId,
-          }))
+          result.requestDigest !== requestDigest ||
+          result.tenantId !== input.tenantId ||
+          result.exchangeId !== input.request.exchangeId ||
+          result.provider !== input.request.resource.provider ||
+          result.status !== "submitted" ||
+          result.brokerMode !== "token-confined-broker" ||
+          result.maximumUses !== 1 ||
+          result.modelObservedSecret !== false ||
+          result.processingMode !== "tool-confined" ||
+          !Number.isSafeInteger(result.completedAt) ||
+          result.completedAt < input.request.createdAt ||
+          result.completedAt >= input.request.expiresAt ||
+          result.completedAt > now() ||
+          Object.keys(result.assurance).length !== 3 ||
+          (result.reference !== undefined &&
+            (typeof result.reference !== "string" ||
+              !result.reference.trim() ||
+              result.reference.length > 512 ||
+              /[\u0000-\u001f\u007f]/u.test(result.reference) ||
+              (guard !== "synthetic" && guard.projectReference === "omit"))) ||
+          result.assurance.approval !== input.request.assurance.approval ||
+          result.assurance.credential !== input.request.assurance.credential ||
+          result.assurance.execution !== input.request.assurance.execution ||
+          Object.keys(result).some(
+            (k) =>
+              ![
+                "assurance",
+                "brokerMode",
+                "completedAt",
+                "exchangeId",
+                "maximumUses",
+                "modelObservedSecret",
+                "processingMode",
+                "provider",
+                "reference",
+                "requestDigest",
+                "status",
+                "tenantId",
+              ].includes(k),
+          )
         )
-          throw new Error("completion conflict");
-        return receipt;
+          throw Error();
+        return structuredClone(result);
       } catch {
-        await store.fail({
-          exchangeId: input.request.exchangeId,
-          tenantId: input.tenantId,
-        });
         throw new Error("Token-confined broker operation failed");
-      } finally {
-        token = "";
       }
     },
   });
@@ -240,6 +341,8 @@ export const createMemoryTokenConfinedBrokerStore =
       `${tenantId.length}:${tenantId}:${exchangeId}`;
 
     return Object.freeze({
+      available: async ({ tenantId, exchangeId }) =>
+        !records.has(key(tenantId, exchangeId)),
       claim: async (claim) => {
         const recordKey = key(claim.tenantId, claim.exchangeId);
         const existing = records.get(recordKey);
@@ -272,8 +375,17 @@ export const createMemoryTokenConfinedBrokerStore =
       revoke: async ({ exchangeId, tenantId }) => {
         const recordKey = key(tenantId, exchangeId);
         const current = records.get(recordKey);
-        if (current === undefined || current.status === "completed")
-          return false;
+        if (!current) {
+          records.set(recordKey, {
+            tenantId,
+            exchangeId,
+            provider: "",
+            expiresAt: 0,
+            status: "revoked",
+          });
+          return true;
+        }
+        if (current.status === "completed") return false;
         records.set(recordKey, { ...current, status: "revoked" });
         return true;
       },

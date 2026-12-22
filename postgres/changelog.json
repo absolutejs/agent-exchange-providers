@@ -5,6 +5,23 @@
 		{
 			"changes": [
 				{
+					"kind": "breaking",
+					"migration": {
+						"instruction": "Quarantine legacy receipts and broker claims offline. Reuse the tables for digest-only receipt fences. Run Reliability TOOL_LEDGER_SCHEMA_SQL separately and configure protected results for the new execution ledger.",
+						"manual": true
+					},
+					"summary": "Migrate to verified Exchange requests and protected delivery evidence.",
+					"symbols": [
+						"createPostgresAgentExchangeStores"
+					]
+				}
+			],
+			"date": "2026-12-22",
+			"version": "0.3.0"
+		},
+		{
+			"changes": [
+				{
 					"kind": "fixed",
 					"summary": "Test compatibility with Agent Exchange 0.7 and the Agency 0.9 stack."
 				}

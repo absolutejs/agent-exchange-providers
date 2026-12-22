@@ -5,6 +5,23 @@
 		{
 			"changes": [
 				{
+					"kind": "breaking",
+					"migration": {
+						"instruction": "Stop old consumers and reissue mandates. Keep existing consumed IDs as fences. Supply the exact requestDigest on each use.",
+						"manual": true
+					},
+					"summary": "Migrate to verified Exchange requests and protected delivery evidence.",
+					"symbols": [
+						"createPostgresAgentExchangeMandateStore"
+					]
+				}
+			],
+			"date": "2026-12-22",
+			"version": "0.3.0"
+		},
+		{
+			"changes": [
+				{
 					"kind": "fixed",
 					"summary": "Test compatibility with Agent Exchange 0.7 and the Agency 0.9 stack."
 				}

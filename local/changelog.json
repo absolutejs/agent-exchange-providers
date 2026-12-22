@@ -5,6 +5,23 @@
 		{
 			"changes": [
 				{
+					"kind": "breaking",
+					"migration": {
+						"instruction": "Supply a verified host guard and durable ledger even for clipboard delivery. Recheck remote permission before copying. Replays return the verified receipt without another copy.",
+						"manual": true
+					},
+					"summary": "Migrate to verified Exchange requests and protected delivery evidence.",
+					"symbols": [
+						"createLocalCodeRecipient"
+					]
+				}
+			],
+			"date": "2026-12-22",
+			"version": "0.3.0"
+		},
+		{
+			"changes": [
+				{
 					"kind": "fixed",
 					"summary": "Test compatibility with Agent Exchange 0.7 and the Agency 0.9 stack."
 				}

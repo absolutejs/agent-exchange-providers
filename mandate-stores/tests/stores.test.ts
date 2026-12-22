@@ -22,7 +22,7 @@ test("PostgreSQL store uses one locked statement for atomic consumption", async 
       queries.push({ text, values });
       return {
         rowCount: 1,
-        rows: (text.includes("WITH updated")
+        rows: (text.includes("WITH current AS MATERIALIZED")
           ? [{ status: "consumed" }]
           : []) as Row[],
       };
@@ -31,7 +31,12 @@ test("PostgreSQL store uses one locked statement for atomic consumption", async 
   const store = createPostgresAgentExchangeMandateStore({ client });
   await expect(store.register(registration)).resolves.toBe(true);
   await expect(
-    store.consume({ exchangeId: "exchange-1", mandateId: "mandate-1", now: 1 }),
+    store.consume({
+      requestDigest: "a".repeat(64),
+      exchangeId: "exchange-1",
+      mandateId: "mandate-1",
+      now: 1,
+    }),
   ).resolves.toBe("consumed");
   await expect(
     store.revoke({
@@ -41,7 +46,7 @@ test("PostgreSQL store uses one locked statement for atomic consumption", async 
     }),
   ).resolves.toBe(true);
   expect(queries[1]?.text).toContain("use_count = use_count + 1");
-  expect(queries[1]?.text).toContain("NOT ($2 = ANY");
+  expect(queries[1]?.text).toContain("FOR UPDATE");
   expect(AGENT_EXCHANGE_MANDATE_POSTGRES_MIGRATION).toContain(
     "consumed_exchange_digests TEXT[]",
   );
@@ -64,7 +69,12 @@ test("Redis store hashes identifiers and delegates transitions to Lua", async ()
   const store = createRedisAgentExchangeMandateStore({ client });
   await store.register(registration);
   await expect(
-    store.consume({ exchangeId: "exchange-1", mandateId: "mandate-1", now: 1 }),
+    store.consume({
+      requestDigest: "a".repeat(64),
+      exchangeId: "exchange-1",
+      mandateId: "mandate-1",
+      now: 1,
+    }),
   ).resolves.toBe("consumed");
   await store.revoke({
     issuer: registration.issuer,
@@ -81,6 +91,54 @@ test("an answer no version of the script returns says invalid", async () => {
     client: { eval: async () => "maybe" },
   });
   await expect(
-    store.consume({ exchangeId: "exchange-1", mandateId: "mandate-1", now: 1 }),
+    store.consume({
+      requestDigest: "a".repeat(64),
+      exchangeId: "exchange-1",
+      mandateId: "mandate-1",
+      now: 1,
+    }),
   ).rejects.toMatchObject({ agentExchangeFailure: "invalid" });
 });
+
+test.skipIf(!process.env.AGENT_EXCHANGE_TEST_REDIS_URL)(
+  "Redis binds a single use to an exact exchange across workers",
+  async () => {
+    const { RedisClient } = await import("bun");
+    const redis = new RedisClient(process.env.AGENT_EXCHANGE_TEST_REDIS_URL!);
+    const store = createRedisAgentExchangeMandateStore({
+      client: {
+        eval: (script, keys, args) =>
+          redis.send("EVAL", [script, String(keys.length), ...keys, ...args]),
+      },
+    });
+    try {
+      const now = Date.now(),
+        mandateId = crypto.randomUUID();
+      await store.register({
+        ...registration,
+        mandateId,
+        expiresAt: now + 30000,
+        maximumUses: 1,
+      });
+      const input = {
+        requestDigest: "b".repeat(64),
+        exchangeId: "e",
+        mandateId,
+        now,
+      };
+      expect(
+        await Promise.all([store.consume(input), store.consume(input)]),
+      ).toEqual(["consumed", "consumed"]);
+      expect(
+        await store.consume({ ...input, requestDigest: "c".repeat(64) }),
+      ).toBe("replay");
+      expect(await store.consume({ ...input, exchangeId: "other" })).toBe(
+        "exhausted",
+      );
+      await store.revoke({ mandateId, issuer: registration.issuer, now });
+      expect(await store.consume(input)).toBe("revoked");
+    } finally {
+      redis.close();
+    }
+  },
+);

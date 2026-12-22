@@ -129,22 +129,29 @@ describe("Postgres exchange persistence", () => {
         ).toBe(false);
         expect(await stores[0]!.store.get("exchange")).toEqual(request);
         expect(await stores[0]!.store.getByActionId("action")).toEqual(request);
-        const receipt: AgentExchangeReceipt = {
-          assurance: request.assurance,
-          completedAt: 150,
-          consentId: "consent",
-          exchangeId: "exchange",
-          maximumUses: 1,
-          modelObservedSecret: false,
-          processingMode: "tool-confined",
-          status: "submitted",
-          reference: "must-not-be-persisted",
-        };
+        const receipt = { exchangeId: "exchange", digest: "a".repeat(64) };
         expect(await stores[0]!.store.saveReceipt(receipt)).toBe(true);
-        expect(await stores[1]!.store.saveReceipt(receipt)).toBe(false);
         expect(
-          (await stores[0]!.store.getReceipt("exchange"))?.reference,
-        ).toBeUndefined();
+          await stores[1]!.store.saveReceipt({
+            ...receipt,
+            digest: "b".repeat(64),
+          }),
+        ).toBe(false);
+        expect(await stores[0]!.store.getReceiptDigest("exchange")).toBe(
+          receipt.digest,
+        );
+        await connections[0]!.unsafe(
+          "UPDATE absolute_agent_exchange_receipts SET data='{}'::jsonb WHERE tenant_id='a' AND exchange_id='exchange'",
+        );
+        expect(await stores[0]!.store.getReceiptDigest("exchange")).toBe(
+          "legacy",
+        );
+        expect(
+          await stores[0]!.broker.available({
+            tenantId: "a",
+            exchangeId: "exchange",
+          }),
+        ).toBe(true);
         const claim = {
           tenantId: "a",
           exchangeId: "exchange",
@@ -194,7 +201,7 @@ describe("Postgres exchange persistence", () => {
           now: () => 100,
         });
         expect(await other.store.get("exchange")).toBeUndefined();
-        expect(await other.store.getReceipt("exchange")).toBeUndefined();
+        expect(await other.store.getReceiptDigest("exchange")).toBeUndefined();
         expect(await other.broker.claim({ ...claim, tenantId: "b" })).toBe(
           "claimed",
         );

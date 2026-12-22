@@ -24,3 +24,7 @@ wire up. A credential that resolves already expired is recorded as `expired`
 and only warns unless it keeps happening. A provider result that echoes the
 token fails `agent_exchange_leaks` at once. Requires
 `@absolutejs/agent-exchange` 0.6.2 or later.
+
+## Migration to 0.5.0
+
+Supply a trusted guard, durable Reliability ledger and current store.available check. Treat old claims as blocked. Reconcile started work before migration. The synthetic mode is only for offline tests. See the Agent Exchange 0.8 migration guide for review and recovery.

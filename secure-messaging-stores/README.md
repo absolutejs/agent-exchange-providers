@@ -42,3 +42,7 @@ to 10,000. Redis expiry is automatic.
 The memory store is process-local and intended for tests and examples only.
 
 Licensed under Apache-2.0.
+
+## Migration to 0.2.0
+
+Drain old writers and quarantine v2 records. Require a host codec with authenticated seal and open bound to the supplied tenant, exchange and expiry context. Use a protected key service, rotate keys with read compatibility and never import plaintext as verified. The synthetic mode is only for offline tests. See the Agent Exchange 0.8 migration guide for review and recovery.

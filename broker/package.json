@@ -1,6 +1,6 @@
 {
   "name": "@absolutejs/agent-exchange-broker",
-  "version": "0.4.1",
+  "version": "0.5.0",
   "description": "Tenant-fenced, one-time token-confined broker contracts for AbsoluteJS Agent Exchange.",
   "type": "module",
   "license": "Apache-2.0",
@@ -48,10 +48,10 @@
     "prepublishOnly": "bun run check:package"
   },
   "peerDependencies": {
-    "@absolutejs/agent-exchange": ">=0.6.2 <0.8"
+    "@absolutejs/agent-exchange": ">=0.8.0 <0.9"
   },
   "devDependencies": {
-    "@absolutejs/agent-exchange": "0.7.0",
+    "@absolutejs/agent-exchange": "0.8.0",
     "@absolutejs/changelog": "^0.10.3"
   },
   "absolutejs": {

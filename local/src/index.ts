@@ -1,6 +1,6 @@
 import {
   createAgentExchangeReceiver,
-  createMemoryAgentExchangeReplayStore,
+  type ExchangeExecution,
   type AgentExchangeDelivery,
   type AgentExchangeReceipt,
   type AgentExchangeRequest,
@@ -58,28 +58,29 @@ export function clipboardServiceProfile<
 /** Per-request keys live only in this process. Returned metadata is safe for the
  * authenticated backend, but neither envelopes nor receipts belong in MCP output.
  */
-export async function createLocalCodeRecipient(options: {
-  requestId: string;
-  requester: { authority: string; subject: string };
-  serviceOrigin: string;
-  accountRef: string;
-  clipboard: PrivateClipboard;
-  /** Recheck remote approval/revocation immediately before writing the clipboard. */
-  assertAuthorized(request: AgentExchangeRequest): Promise<void>;
-}) {
+export async function createLocalCodeRecipient(
+  options: ExchangeExecution<AgentExchangeReceipt> & {
+    requestId: string;
+    requester: { authority: string; subject: string };
+    serviceOrigin: string;
+    accountRef: string;
+    clipboard: PrivateClipboard;
+    /** Recheck remote approval/revocation immediately before writing the clipboard. */
+    assertAuthorized(request: AgentExchangeRequest): Promise<void>;
+  },
+) {
   const keyId = crypto.randomUUID();
   const keys = await generateWebCryptoRecipientKeyPair();
   let used = false;
   const receiver = createAgentExchangeReceiver({
+    ...options,
     e2ee: createWebCryptoEnvelopeProvider({
       resolveRecipientPrivateKey: async (id) =>
         id === keyId ? keys.keyMaterial : undefined,
     }),
-    replay: createMemoryAgentExchangeReplayStore(),
     consent: {
       assertAllows: async (request) => {
         if (
-          used ||
           request.resource.challengeId !== options.requestId ||
           request.requester.subject !== options.requester.subject ||
           request.requester.authority !== options.requester.authority ||
@@ -102,7 +103,7 @@ export async function createLocalCodeRecipient(options: {
         )
           throw Error("Invalid local code delivery");
         await options.assertAuthorized(request);
-        if (request.expiresAt <= Date.now())
+        if (used || request.expiresAt <= Date.now())
           throw Error("Local code delivery expired");
         used = true; // Never retry an ambiguous clipboard write automatically.
         // The exchange window bounds when a delivery is accepted, not how long the

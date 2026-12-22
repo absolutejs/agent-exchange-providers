@@ -1,6 +1,5 @@
 import type {
   AgentExchangeRequest,
-  AgentExchangeReceipt,
   AgentExchangeStore,
   AgentExchangeReplayStore,
 } from "@absolutejs/agent-exchange";
@@ -123,9 +122,9 @@ export const createPostgresAgentExchangeStores = ({
           "SELECT data FROM absolute_agent_exchange_requests WHERE tenant_id=$1 AND action_id=$2",
           [tenantId, identifier(id)],
         ),
-      getReceipt: (id) =>
-        one<AgentExchangeReceipt>(
-          "SELECT data FROM absolute_agent_exchange_receipts WHERE tenant_id=$1 AND exchange_id=$2",
+      getReceiptDigest: (id) =>
+        one<string>(
+          "SELECT COALESCE(data->>'digest', 'legacy') AS data FROM absolute_agent_exchange_receipts WHERE tenant_id=$1 AND exchange_id=$2",
           [tenantId, identifier(id)],
         ),
       save: async (request) => {
@@ -155,37 +154,16 @@ export const createPostgresAgentExchangeStores = ({
         );
       },
       saveReceipt: async (receipt) => {
-        if (
-          receipt.status !== "submitted" ||
-          receipt.maximumUses !== 1 ||
-          receipt.modelObservedSecret !== false ||
-          receipt.processingMode !== "tool-confined" ||
-          !Number.isSafeInteger(receipt.completedAt)
-        )
-          throw invalidInput("Invalid Agent Exchange receipt");
-        const data = {
-          assurance: {
-            approval: receipt.assurance.approval,
-            credential: receipt.assurance.credential,
-            execution: receipt.assurance.execution,
-          },
-          completedAt: receipt.completedAt,
-          consentId: identifier(receipt.consentId),
-          exchangeId: identifier(receipt.exchangeId),
-          maximumUses: 1,
-          modelObservedSecret: false,
-          processingMode: "tool-confined",
-          status: "submitted",
-        };
+        if (!/^[a-f0-9]{64}$/.test(receipt.digest))
+          throw invalidInput("Invalid receipt digest");
         return (
           (
             await client.query(
-              "INSERT INTO absolute_agent_exchange_receipts(tenant_id,exchange_id,data) SELECT $1,$2,$3::text::jsonb FROM absolute_agent_exchange_requests WHERE tenant_id=$1 AND exchange_id=$2 AND expires_at >= $4 ON CONFLICT DO NOTHING",
+              "INSERT INTO absolute_agent_exchange_receipts(tenant_id,exchange_id,data) SELECT $1,$2,$3::text::jsonb FROM absolute_agent_exchange_requests WHERE tenant_id=$1 AND exchange_id=$2 ON CONFLICT DO NOTHING",
               [
                 tenantId,
-                data.exchangeId,
-                JSON.stringify(data),
-                data.completedAt,
+                identifier(receipt.exchangeId),
+                JSON.stringify({ digest: receipt.digest }),
               ],
             )
           ).rowCount === 1
@@ -216,6 +194,14 @@ export const createPostgresAgentExchangeStores = ({
       },
     },
     broker: {
+      available: async (input) =>
+        input.tenantId === tenantId &&
+        (
+          await client.query<{ available: boolean }>(
+            "SELECT NOT EXISTS(SELECT 1 FROM absolute_agent_exchange_broker_claims WHERE tenant_id=$1 AND exchange_id=$2) AS available",
+            [tenantId, identifier(input.exchangeId)],
+          )
+        ).rows[0]?.available === true,
       claim: async (claim) => {
         if (
           claim.tenantId !== tenantId ||

@@ -1,3 +1,4 @@
+import { exchangeRequestDigest } from "@absolutejs/agent-exchange";
 import {
   agentExchangeContext,
   type AgentExchangeDelivery,
@@ -10,6 +11,7 @@ import type {
 } from "@absolutejs/secure-messaging";
 import { describe, expect, test } from "bun:test";
 import {
+  AGENT_EXCHANGE_SECURE_MESSAGING_RECEIPT_PURPOSE,
   AGENT_EXCHANGE_SECURE_MESSAGING_REQUEST_PURPOSE,
   createAgentExchangeSecureMessagingHandler,
   createAgentExchangeSecureMessagingTransport,
@@ -60,9 +62,11 @@ const request = (): AgentExchangeRequest => ({
   secretKind: "email-one-time-code",
 });
 
+const requestDigest = await exchangeRequestDigest(request());
 const receipt = (): AgentExchangeReceipt => ({
+  requestDigest,
   assurance: request().assurance,
-  completedAt: now + 1,
+  completedAt: now,
   consentId: "mandate-1",
   exchangeId: "exchange-1",
   maximumUses: 1,
@@ -136,6 +140,8 @@ describe("Agent Exchange secure-messaging provider", () => {
     let authorized = false;
     let openedEnvelope: Uint8Array | undefined;
     const recipientHandler = createAgentExchangeSecureMessagingHandler({
+      synthetic: true,
+      authorizeReceipt: async () => request(),
       authorizeRequest: ({
         delivery,
         senderCredential,
@@ -163,6 +169,8 @@ describe("Agent Exchange secure-messaging provider", () => {
       },
     });
     const requesterHandler = createAgentExchangeSecureMessagingHandler({
+      synthetic: true,
+      authorizeReceipt: async () => request(),
       authorizeRequest: () => {
         throw new Error("Requester must not authorize a receipt");
       },
@@ -178,6 +186,7 @@ describe("Agent Exchange secure-messaging provider", () => {
     });
     let drained = false;
     const transport = createAgentExchangeSecureMessagingTransport({
+      synthetic: true,
       client: messaging.client(requesterDeviceId),
       maximumTtlMs: 60_000,
       now: () => now,
@@ -219,6 +228,8 @@ describe("Agent Exchange secure-messaging provider", () => {
     const receipts = createMemoryAgentExchangeSecureMessagingReceiptStore();
     let received = false;
     const handler = createAgentExchangeSecureMessagingHandler({
+      synthetic: true,
+      authorizeReceipt: async () => request(),
       authorizeRequest: () => undefined,
       localDeviceId: recipientDeviceId,
       maximumTtlMs: 60_000,
@@ -233,7 +244,7 @@ describe("Agent Exchange secure-messaging provider", () => {
     });
     const exchange = request();
     const value = {
-      contract: 2,
+      contract: 3,
       delivery: {
         authenticatedContext: await agentExchangeContext(exchange),
         envelope: "BwgJ",
@@ -266,6 +277,8 @@ describe("Agent Exchange secure-messaging provider", () => {
   test("rejects a non-canonical base64url envelope", async () => {
     let received = false;
     const handler = createAgentExchangeSecureMessagingHandler({
+      synthetic: true,
+      authorizeReceipt: async () => request(),
       authorizeRequest: () => undefined,
       localDeviceId: recipientDeviceId,
       maximumTtlMs: 60_000,
@@ -292,7 +305,7 @@ describe("Agent Exchange secure-messaging provider", () => {
           },
           plaintext: new TextEncoder().encode(
             JSON.stringify({
-              contract: 2,
+              contract: 3,
               delivery: {
                 authenticatedContext: await agentExchangeContext(exchange),
                 envelope: "Bx",
@@ -320,6 +333,8 @@ describe("Agent Exchange secure-messaging provider", () => {
     expect(await save(receipt(), now + 59_999)).toBe("conflict");
 
     const handler = createAgentExchangeSecureMessagingHandler({
+      synthetic: true,
+      authorizeReceipt: async () => request(),
       authorizeRequest: () => undefined,
       localDeviceId: recipientDeviceId,
       maximumTtlMs: 60_000,
@@ -359,6 +374,7 @@ describe("Agent Exchange secure-messaging provider", () => {
       receipt: receipt(),
     });
     const transport = createAgentExchangeSecureMessagingTransport({
+      synthetic: true,
       client: {
         send: async () => {
           throw new Error("must not send");
@@ -382,4 +398,54 @@ describe("Agent Exchange secure-messaging provider", () => {
       }),
     ).rejects.toThrow("Protected exchange delivery failed");
   });
+});
+
+test("refuses changed request digests, wrong devices and legacy receipts before persistence", async () => {
+  const receipts = createMemoryAgentExchangeSecureMessagingReceiptStore();
+  const handler = createAgentExchangeSecureMessagingHandler({
+    synthetic: true,
+    authorizeReceipt: async () => request(),
+    authorizeRequest: () => undefined,
+    localDeviceId: requesterDeviceId,
+    maximumTtlMs: 60000,
+    now: () => now,
+    receipts,
+    receiver: { receive: async () => receipt() },
+  });
+  for (const patch of [
+    { contract: 2 },
+    { recipientDeviceId: "wrong" },
+    { requesterDeviceId: "wrong" },
+    { receipt: { ...receipt(), requestDigest: "a".repeat(64) } },
+  ]) {
+    await expect(
+      handler({
+        id: "bad",
+        message: {
+          authenticatedContext: {
+            conversationId: "opaque-conversation-1",
+            expiresAt: now + 60000,
+            purpose: AGENT_EXCHANGE_SECURE_MESSAGING_RECEIPT_PURPOSE,
+            securityEpoch: 7,
+            senderId: recipientDeviceId,
+          },
+          senderCredential: Uint8Array.of(1),
+          plaintext: new TextEncoder().encode(
+            JSON.stringify({
+              contract: 3,
+              kind: "receipt",
+              receipt: receipt(),
+              expiresAt: now + 60000,
+              requesterDeviceId,
+              recipientDeviceId,
+              ...patch,
+            }),
+          ),
+        },
+      }),
+    ).rejects.toThrow();
+    expect(
+      await receipts.get({ exchangeId: "exchange-1", now }),
+    ).toBeUndefined();
+  }
 });

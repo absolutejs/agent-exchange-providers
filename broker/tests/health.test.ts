@@ -52,9 +52,12 @@ const check = async (name: string) => {
 };
 
 const broker = (
-  overrides: Partial<Parameters<typeof createTokenConfinedBroker>[0]> = {},
+  overrides: Partial<
+    Omit<Parameters<typeof createTokenConfinedBroker>[0], "guard" | "ledger">
+  > = {},
 ) =>
   createTokenConfinedBroker({
+    guard: "synthetic",
     credentials: {
       resolve: async () => ({ accessToken: "bearer", expiresAt: 15_000 }),
     },
@@ -118,7 +121,7 @@ describe("broker health", () => {
     const failing = broker({
       store: {
         ...store,
-        claim: async () => {
+        available: async () => {
           throw new Error("connection refused");
         },
       },

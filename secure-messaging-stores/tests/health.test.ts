@@ -1,3 +1,16 @@
+const protectedRows = new Map<string, string>();
+const codec = {
+  async seal(value: string, context: string) {
+    const id = crypto.randomUUID();
+    protectedRows.set(context + id, value);
+    return id;
+  },
+  async open(id: string, context: string) {
+    const value = protectedRows.get(context + id);
+    if (!value) throw Error();
+    return value;
+  },
+};
 import {
   clearAgentExchangeHealthLog,
   createAgentExchangeHealthChecks,
@@ -22,6 +35,7 @@ const run = (name: AgentExchangeHealthCheckName) => {
 
 test("a corrupt stored receipt says invalid, and cleanup runs are recorded", async () => {
   const redis = createRedisAgentExchangeReceiptStore({
+    codec,
     client: { eval: async () => "saved", get: async () => "{bad" },
     tenantId: "tenant-a",
   });
@@ -35,6 +49,7 @@ test("a corrupt stored receipt says invalid, and cleanup runs are recorded", asy
   );
 
   const postgres = createPostgresAgentExchangeReceiptStore({
+    codec,
     client: {
       query: async () => {
         throw Object.assign(new Error("relation missing"), { code: "42P01" });

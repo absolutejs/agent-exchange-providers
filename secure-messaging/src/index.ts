@@ -1,5 +1,7 @@
 import {
   AgentExchangeError,
+  exchangeRequestDigest,
+  validateExchangeReceipt,
   validateAgentExchangeRequest,
   type AgentExchangeDelivery,
   type AgentExchangeReceipt,
@@ -19,11 +21,11 @@ import type {
   SecureMessagingClient,
 } from "@absolutejs/secure-messaging";
 
-export const AGENT_EXCHANGE_SECURE_MESSAGING_CONTRACT = 2 as const;
+export const AGENT_EXCHANGE_SECURE_MESSAGING_CONTRACT = 3 as const;
 export const AGENT_EXCHANGE_SECURE_MESSAGING_REQUEST_PURPOSE =
-  "org.absolutejs.agent-exchange.request.v2" as const;
+  "org.absolutejs.agent-exchange.request.v3" as const;
 export const AGENT_EXCHANGE_SECURE_MESSAGING_RECEIPT_PURPOSE =
-  "org.absolutejs.agent-exchange.receipt.v2" as const;
+  "org.absolutejs.agent-exchange.receipt.v3" as const;
 
 const DEFAULT_MAXIMUM_ENVELOPE_BYTES = 1_048_576;
 const DEFAULT_MAXIMUM_JWS_BYTES = 65_536;
@@ -50,6 +52,7 @@ export type AgentExchangeSecureMessagingReceiptRecord = {
 };
 
 export type AgentExchangeSecureMessagingReceiptStore = {
+  readonly protected?: true;
   readonly get: (input: {
     readonly exchangeId: string;
     readonly now: number;
@@ -68,6 +71,7 @@ export type AgentExchangeSecureMessagingTransportOptions = {
   readonly maximumTtlMs?: number;
   readonly now?: () => number;
   readonly pollIntervalMs?: number;
+  readonly synthetic?: true;
   readonly receipts: AgentExchangeSecureMessagingReceiptStore;
   readonly resolveRoute: (
     request: AgentExchangeRequest,
@@ -95,6 +99,13 @@ export type AgentExchangeSecureMessagingRequestAuthorization = {
 };
 
 export type AgentExchangeSecureMessagingHandlerOptions = {
+  readonly authorizeReceipt: (input: {
+    exchangeId: string;
+    senderDeviceId: string;
+    conversationId: string;
+    senderCredential: AgentExchangeSecureMessagingRequestAuthorization["senderCredential"];
+  }) => Promise<AgentExchangeRequest>;
+
   readonly allowInsecureLocalhost?: boolean;
   readonly authorizeRequest: (
     input: AgentExchangeSecureMessagingRequestAuthorization,
@@ -105,6 +116,7 @@ export type AgentExchangeSecureMessagingHandlerOptions = {
   readonly maximumOuterExpirySkewMs?: number;
   readonly maximumTtlMs?: number;
   readonly now?: () => number;
+  readonly synthetic?: true;
   readonly receipts: AgentExchangeSecureMessagingReceiptStore;
   readonly receiver: AgentExchangeReceiver;
 };
@@ -250,6 +262,7 @@ const assertContextShape = (value: unknown) => {
 const parseReceipt = (value: unknown): AgentExchangeReceipt => {
   const receipt = objectValue(value);
   exactKeys(receipt, [
+    "requestDigest",
     "assurance",
     "completedAt",
     "consentId",
@@ -262,6 +275,8 @@ const parseReceipt = (value: unknown): AgentExchangeReceipt => {
   ]);
   assertAssuranceShape(receipt.assurance);
   if (
+    typeof receipt.requestDigest !== "string" ||
+    !/^[a-f0-9]{64}$/.test(receipt.requestDigest) ||
     !Number.isSafeInteger(receipt.completedAt) ||
     boundedString(receipt.consentId, MAXIMUM_IDENTIFIER_BYTES).length === 0 ||
     boundedString(receipt.exchangeId, MAXIMUM_IDENTIFIER_BYTES).length === 0 ||
@@ -419,6 +434,7 @@ const sameAssurance = (
   left.execution === right.execution;
 
 const sameReceipt = (left: AgentExchangeReceipt, right: AgentExchangeReceipt) =>
+  left.requestDigest === right.requestDigest &&
   sameAssurance(left.assurance, right.assurance) &&
   left.completedAt === right.completedAt &&
   left.consentId === right.consentId &&
@@ -531,6 +547,8 @@ export const createAgentExchangeSecureMessagingTransport = (
   const now = options.now ?? Date.now;
   // The receipt store, route resolution and sends are judged under
   // agent_exchange_messaging; the delivery as a whole stays under delivery.
+  if (options.synthetic !== true && options.receipts.protected !== true)
+    throw Error("Protected exchange receipts required");
   const receipts = watchAgentExchangeCalls("messaging", options.receipts, {
     prefix: "receipts.",
   });
@@ -561,7 +579,9 @@ export const createAgentExchangeSecureMessagingTransport = (
 
   return Object.freeze({
     deliver: async (delivery) => {
+      delivery = structuredClone(delivery);
       const request = delivery.request;
+      const expectedDigest = await exchangeRequestDigest(request);
       const requesterDeviceId = request.requester.deviceId;
       const recipientDeviceId = request.recipient.deviceId;
       if (!requesterDeviceId || !recipientDeviceId)
@@ -573,9 +593,17 @@ export const createAgentExchangeSecureMessagingTransport = (
       if (existing !== undefined) {
         if (
           existing.expiresAt !== request.expiresAt ||
+          existing.receipt.requestDigest !== expectedDigest ||
+          now() >= request.expiresAt ||
           !validReceiptFor(existing.receipt, request)
         )
           throw mismatched();
+        validateExchangeReceipt(
+          existing.receipt,
+          request,
+          expectedDigest,
+          now(),
+        );
         return existing.receipt;
       }
       const currentTime = now();
@@ -633,9 +661,17 @@ export const createAgentExchangeSecureMessagingTransport = (
         if (receipt !== undefined) {
           if (
             receipt.expiresAt !== request.expiresAt ||
+            receipt.receipt.requestDigest !== expectedDigest ||
+            now() >= request.expiresAt ||
             !validReceiptFor(receipt.receipt, request)
           )
             throw mismatched();
+          validateExchangeReceipt(
+            receipt.receipt,
+            request,
+            expectedDigest,
+            now(),
+          );
           return receipt.receipt;
         }
         await sleep(Math.min(pollIntervalMs, request.expiresAt - now()));
@@ -671,6 +707,8 @@ export const createAgentExchangeSecureMessagingHandler = (
     "Maximum outer expiry skew",
   );
   boundedString(options.localDeviceId, MAXIMUM_IDENTIFIER_BYTES);
+  if (options.synthetic !== true && options.receipts.protected !== true)
+    throw Error("Protected exchange receipts required");
   const receipts = watchAgentExchangeCalls("messaging", options.receipts, {
     prefix: "receipts.",
   });
@@ -691,6 +729,31 @@ export const createAgentExchangeSecureMessagingHandler = (
         wire.requesterDeviceId !== options.localDeviceId
       )
         throw new Error("Agent Exchange secure-messaging receipt was rejected");
+      try {
+        const expected = structuredClone(
+          await options.authorizeReceipt({
+            exchangeId: wire.receipt.exchangeId,
+            senderDeviceId: wire.recipientDeviceId,
+            conversationId: message.authenticatedContext.conversationId,
+            senderCredential: message.senderCredential,
+          }),
+        );
+        if (
+          expected.requester.deviceId !== wire.requesterDeviceId ||
+          expected.recipient.deviceId !== wire.recipientDeviceId ||
+          expected.expiresAt !== wire.expiresAt ||
+          wire.expiresAt <= now()
+        )
+          throw Error();
+        validateExchangeReceipt(
+          wire.receipt,
+          expected,
+          await exchangeRequestDigest(expected),
+          now(),
+        );
+      } catch {
+        throw Error("Agent Exchange secure-messaging receipt was rejected");
+      }
       const saved = await receipts.save({
         expiresAt: wire.expiresAt,
         now: now(),
@@ -732,6 +795,12 @@ export const createAgentExchangeSecureMessagingHandler = (
         ...(signedMandate === undefined ? {} : { signedMandate }),
       });
       const receipt = await options.receiver.receive(delivery);
+      validateExchangeReceipt(
+        receipt,
+        request,
+        await exchangeRequestDigest(request),
+        now(),
+      );
       const ttlMs = request.expiresAt - now();
       if (ttlMs < 1)
         throw new Error("Agent Exchange secure-messaging request expired");
