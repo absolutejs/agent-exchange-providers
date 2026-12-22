@@ -1,6 +1,6 @@
 {
   "name": "@absolutejs/agent-exchange-oauth-webcrypto",
-  "version": "0.2.4",
+  "version": "0.2.5",
   "description": "Non-exportable WebCrypto ES256 DPoP signer for Agent Exchange OAuth.",
   "type": "module",
   "license": "Apache-2.0",

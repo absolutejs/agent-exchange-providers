@@ -1,6 +1,6 @@
 {
   "name": "@absolutejs/agent-exchange-oauth-stores",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "description": "Memory, Redis, and PostgreSQL one-time OAuth session stores for Agent Exchange.",
   "type": "module",
   "license": "Apache-2.0",

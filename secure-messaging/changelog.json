@@ -5,6 +5,16 @@
 		{
 			"changes": [
 				{
+					"kind": "fixed",
+					"summary": "Align the discovery manifest with the published peer requirements."
+				}
+			],
+			"date": "2026-12-22",
+			"version": "0.3.1"
+		},
+		{
+			"changes": [
+				{
 					"kind": "breaking",
 					"migration": {
 						"instruction": "Upgrade both ends together to wire contract 3. Drain v2 messages and quarantine old receipts. Supply authorizeReceipt to check the conversation and sender credential against the independently prepared request and both devices. Require a protected store and live consent.",

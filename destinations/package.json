@@ -1,6 +1,6 @@
 {
   "name": "@absolutejs/agent-exchange-destinations",
-  "version": "0.4.2",
+  "version": "0.4.3",
   "description": "Interchangeable, deterministic destination adapter contract for Agent Exchange.",
   "type": "module",
   "license": "Apache-2.0",

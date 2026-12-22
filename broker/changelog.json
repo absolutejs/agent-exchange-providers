@@ -5,6 +5,16 @@
 		{
 			"changes": [
 				{
+					"kind": "fixed",
+					"summary": "Align the discovery manifest with the published peer requirements."
+				}
+			],
+			"date": "2026-12-22",
+			"version": "0.5.1"
+		},
+		{
+			"changes": [
+				{
 					"kind": "breaking",
 					"migration": {
 						"instruction": "Supply a trusted guard, durable Reliability ledger and current store.available check. Treat old claims as blocked. Reconcile started work before migration.",

@@ -24,11 +24,11 @@
     "peers": [
       {
         "name": "@absolutejs/a2a",
-        "range": ">=0.5.0 <0.6"
+        "range": ">=0.5.0 <0.7"
       },
       {
         "name": "@absolutejs/agent-exchange",
-        "range": ">=0.5.0 <0.7"
+        "range": ">=0.5.0 <0.9"
       }
     ]
   }

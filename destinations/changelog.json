@@ -6,6 +6,19 @@
 			"changes": [
 				{
 					"kind": "fixed",
+					"summary": "Align the discovery manifest with the published peer requirements.",
+					"symbols": [
+						"manifest"
+					]
+				}
+			],
+			"date": "2026-12-22",
+			"version": "0.4.3"
+		},
+		{
+			"changes": [
+				{
+					"kind": "fixed",
 					"summary": "Test compatibility with the scoped Agent Exchange 0.8 delivery contract."
 				}
 			],

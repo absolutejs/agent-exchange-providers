@@ -1,6 +1,6 @@
 {
   "name": "@absolutejs/agent-exchange-mandate-webcrypto",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "description": "Non-exportable WebCrypto ES256 JWS provider for Agent Exchange standing mandates.",
   "type": "module",
   "license": "Apache-2.0",

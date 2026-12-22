@@ -1,6 +1,6 @@
 {
   "name": "@absolutejs/agent-exchange-webauthn",
-  "version": "0.7.2",
+  "version": "0.7.3",
   "description": "Request-bound, user-verified WebAuthn approvals for @absolutejs/agent-exchange.",
   "type": "module",
   "license": "Apache-2.0",

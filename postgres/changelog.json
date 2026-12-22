@@ -5,6 +5,21 @@
 		{
 			"changes": [
 				{
+					"kind": "added",
+					"summary": "Add live grants, protected receipt storage and offline review of historical deliveries. Align discovery with published peer requirements.",
+					"symbols": [
+						"createPostgresExchangeOperations",
+						"createWebCryptoExchangeCodec",
+						"EXCHANGE_OPERATIONS_SQL"
+					]
+				}
+			],
+			"date": "2026-12-22",
+			"version": "0.4.0"
+		},
+		{
+			"changes": [
+				{
 					"kind": "breaking",
 					"migration": {
 						"instruction": "Quarantine legacy receipts and broker claims offline. Reuse the tables for digest-only receipt fences. Run Reliability TOOL_LEDGER_SCHEMA_SQL separately and configure protected results for the new execution ledger.",

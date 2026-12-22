@@ -11,4 +11,5 @@ export declare const manifest: {
   integration: { mode: "code-first"; description: string };
   settings: { type: "object"; properties: Record<string, never> };
   wiring: [];
+  requires: { peers: { name: string; range: string; optional?: boolean }[] };
 };

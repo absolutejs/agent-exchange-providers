@@ -24,7 +24,7 @@
     "peers": [
       {
         "name": "@absolutejs/agent-exchange-permissions",
-        "range": ">=0.2.0 <0.3"
+        "range": ">=0.2.0 <0.4"
       }
     ]
   }

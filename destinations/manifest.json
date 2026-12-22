@@ -19,5 +19,13 @@
     "type": "object",
     "properties": {}
   },
-  "wiring": []
+  "wiring": [],
+  "requires": {
+    "peers": [
+      {
+        "name": "@absolutejs/agent-exchange",
+        "range": ">=0.6.5 <0.9"
+      }
+    ]
+  }
 }

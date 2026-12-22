@@ -19,5 +19,14 @@
     "type": "object",
     "properties": {}
   },
-  "wiring": []
+  "wiring": [],
+  "requires": {
+    "peers": [
+      {
+        "name": "@absolutejs/health",
+        "range": ">=0.6.0 <0.8.0",
+        "optional": true
+      }
+    ]
+  }
 }
