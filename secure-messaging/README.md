@@ -75,3 +75,7 @@ Upgrade both ends together to wire contract 3. Drain v2 messages and quarantine 
 ## Secure Messaging 0.8 migration
 
 Upgrade the Exchange messaging adapter and stores together. Construct one write handler per receiving device with a protected, durable reply ledger and a live authorize callback for the verified tenant, device, sender and exact frame. Pass the returned object to receiveAndHandle. Keep request and receipt authorization, device-bound receipt storage and Exchange execution claims in place. Reconcile old pending deliveries before cutover. Review ambiguous outcomes against the receiver before confirming exact replies or establishing no effect and issuing fresh approval.
+
+## Secure Messaging 0.9
+
+Before switching clients, stop older writers and reconcile outstanding frames offline. Preserve the dispatch journal, review history and exact outbox IDs across upgrades and conversation removal. Isolate durable storage per tenant and device. Use live authorization, verified rejoin and privileged review callbacks. Recover a claim only after confirming the former worker has stopped and all pending writes have drained.
