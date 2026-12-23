@@ -5,6 +5,16 @@
 		{
 			"changes": [
 				{
+					"kind": "added",
+					"summary": "Verify compatibility with Email 0.15 scoped mailbox access."
+				}
+			],
+			"date": "2026-12-22",
+			"version": "0.1.6"
+		},
+		{
+			"changes": [
+				{
 					"kind": "fixed",
 					"summary": "Align the discovery manifest with the published peer requirements."
 				}

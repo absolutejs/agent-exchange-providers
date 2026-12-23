@@ -15,3 +15,7 @@ not cryptographic binding to a provider login session.
 
 Only common English six-digit email login templates are currently recognized.
 Unsupported and ambiguous formats require review; do not loosen checks to guess.
+
+## Email 0.15
+
+Use verified, normalized inputs from the host. Live mailbox lookups require tenant- and mailbox-scoped credential leases and fresh permission checks. Do not forward raw webhook events or credentials to discovery or verification.
