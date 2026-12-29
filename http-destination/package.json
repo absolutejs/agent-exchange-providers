@@ -1,6 +1,6 @@
 {
   "name": "@absolutejs/agent-exchange-http-destination",
-  "version": "0.3.4",
+  "version": "0.3.5",
   "description": "Fixed-endpoint HTTPS verification-code destination adapter for Agent Exchange.",
   "type": "module",
   "license": "Apache-2.0",
@@ -27,7 +27,8 @@
       "import": "./manifest.mjs",
       "default": "./manifest.mjs"
     },
-    "./manifest.json": "./manifest.json"
+    "./manifest.json": "./manifest.json",
+    "./diagnostics": "./diagnostics.mjs"
   },
   "files": [
     "CHANGELOG.md",
@@ -38,7 +39,8 @@
     "dist",
     "manifest.d.mts",
     "manifest.json",
-    "manifest.mjs"
+    "manifest.mjs",
+    "diagnostics.mjs"
   ],
   "publishConfig": {
     "access": "public"
@@ -62,6 +64,8 @@
     "typescript": "^5.9.0"
   },
   "absolutejs": {
-    "manifestContract": 2
+    "manifestContract": 2,
+    "doctorContract": 1,
+    "doctorHostChecks": true
   }
 }

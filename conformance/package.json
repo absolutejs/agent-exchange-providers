@@ -1,6 +1,6 @@
 {
   "name": "@absolutejs/agent-exchange-provider-conformance",
-  "version": "0.4.4",
+  "version": "0.4.5",
   "description": "OAuth, DPoP, and black-box A2A security conformance checks for Agent Exchange providers.",
   "type": "module",
   "license": "Apache-2.0",
@@ -27,7 +27,8 @@
       "import": "./manifest.mjs",
       "default": "./manifest.mjs"
     },
-    "./manifest.json": "./manifest.json"
+    "./manifest.json": "./manifest.json",
+    "./diagnostics": "./diagnostics.mjs"
   },
   "files": [
     "CHANGELOG.md",
@@ -38,7 +39,8 @@
     "dist",
     "manifest.json",
     "manifest.mjs",
-    "manifest.d.mts"
+    "manifest.d.mts",
+    "diagnostics.mjs"
   ],
   "publishConfig": {
     "access": "public"
@@ -69,6 +71,8 @@
     "doctorWiring": {
       "contract": 1,
       "evidence": "exchange-conformance"
-    }
+    },
+    "doctorContract": 1,
+    "doctorHostChecks": true
   }
 }
