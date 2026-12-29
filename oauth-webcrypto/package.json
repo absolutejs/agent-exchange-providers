@@ -1,6 +1,6 @@
 {
   "name": "@absolutejs/agent-exchange-oauth-webcrypto",
-  "version": "0.2.6",
+  "version": "0.2.7",
   "description": "Non-exportable WebCrypto ES256 DPoP signer for Agent Exchange OAuth.",
   "type": "module",
   "license": "Apache-2.0",
@@ -27,7 +27,8 @@
       "import": "./manifest.mjs",
       "default": "./manifest.mjs"
     },
-    "./manifest.json": "./manifest.json"
+    "./manifest.json": "./manifest.json",
+    "./diagnostics": "./diagnostics.mjs"
   },
   "files": [
     "CHANGELOG.md",
@@ -38,7 +39,8 @@
     "dist",
     "manifest.json",
     "manifest.mjs",
-    "manifest.d.mts"
+    "manifest.d.mts",
+    "diagnostics.mjs"
   ],
   "publishConfig": {
     "access": "public"
@@ -65,6 +67,8 @@
     "@absolutejs/agent-exchange-oauth": ">=0.3.0 <0.5"
   },
   "absolutejs": {
-    "manifestContract": 2
+    "manifestContract": 2,
+    "doctorContract": 1,
+    "doctorHostChecks": true
   }
 }

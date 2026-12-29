@@ -1,6 +1,6 @@
 {
   "name": "@absolutejs/agent-exchange-secure-messaging",
-  "version": "0.4.3",
+  "version": "0.4.4",
   "description": "Strict-E2EE request and receipt transport for model-blind AbsoluteJS Agent Exchange.",
   "type": "module",
   "license": "Apache-2.0",
@@ -27,7 +27,8 @@
       "import": "./manifest.mjs",
       "default": "./manifest.mjs"
     },
-    "./manifest.json": "./manifest.json"
+    "./manifest.json": "./manifest.json",
+    "./diagnostics": "./diagnostics.mjs"
   },
   "files": [
     "CHANGELOG.md",
@@ -38,7 +39,8 @@
     "dist",
     "manifest.json",
     "manifest.mjs",
-    "manifest.d.mts"
+    "manifest.d.mts",
+    "diagnostics.mjs"
   ],
   "publishConfig": {
     "access": "public"
@@ -62,6 +64,8 @@
     "@absolutejs/secure-messaging": "0.11.0"
   },
   "absolutejs": {
-    "manifestContract": 2
+    "manifestContract": 2,
+    "doctorContract": 1,
+    "doctorHostChecks": true
   }
 }

@@ -6,6 +6,16 @@
 			"changes": [
 				{
 					"kind": "added",
+					"summary": "Ship offline agent-exchange-postgres diagnostics through the ./diagnostics export for Doctor 0.147.0 and later."
+				}
+			],
+			"date": "2026-12-29",
+			"version": "0.4.1"
+		},
+		{
+			"changes": [
+				{
+					"kind": "added",
 					"summary": "Add live grants, protected receipt storage and offline review of historical deliveries. Align discovery with published peer requirements.",
 					"symbols": [
 						"createPostgresExchangeOperations",

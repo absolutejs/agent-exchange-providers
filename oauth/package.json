@@ -1,6 +1,6 @@
 {
   "name": "@absolutejs/agent-exchange-oauth",
-  "version": "0.4.4",
+  "version": "0.4.5",
   "description": "Hardened OAuth grant exchange using PAR, PKCE, RAR, resource indicators, issuer validation, and DPoP.",
   "type": "module",
   "license": "Apache-2.0",
@@ -27,7 +27,8 @@
       "import": "./manifest.mjs",
       "default": "./manifest.mjs"
     },
-    "./manifest.json": "./manifest.json"
+    "./manifest.json": "./manifest.json",
+    "./diagnostics": "./diagnostics.mjs"
   },
   "files": [
     "CHANGELOG.md",
@@ -38,7 +39,8 @@
     "dist",
     "manifest.json",
     "manifest.mjs",
-    "manifest.d.mts"
+    "manifest.d.mts",
+    "diagnostics.mjs"
   ],
   "publishConfig": {
     "access": "public"
@@ -63,6 +65,8 @@
     "@absolutejs/agent-exchange": ">=0.6.2 <0.9"
   },
   "absolutejs": {
-    "manifestContract": 2
+    "manifestContract": 2,
+    "doctorContract": 1,
+    "doctorHostChecks": true
   }
 }
